@@ -23,7 +23,7 @@ public:
 
 private:
     QWebEngineView *currentView() const;
-    void createTab(const QUrl &url = QUrl(QStringLiteral("about:blank")));
+    void createTab(const QUrl &url = QUrl(QStringLiteral("about:blank")), bool privateMode = false);
     void navigateFromAddressBar();
     void navigate(const QString &input);
     void updateAddressBar(const QUrl &url);
