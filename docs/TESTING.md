@@ -1,16 +1,21 @@
 # Testing evidence
 
-## Automated CI
+## Confirmed automated CI
 
-GitHub Actions run [Native build #24](https://github.com/abhinavgiri45/giri-browser/actions/runs/51757439255) passed in a Debian 12 container. It used GCC 12.2.0 and Debian Qt/Qt WebEngine 6.4.2 packages. The run configured CMake, built the application and test executable, passed CTest, created `giri-browser_0.1.0_amd64.deb`, installed it with apt, checked the executable, desktop entry, and all five icon paths, removed the package, and reinstalled it. The CTest executable contains eight test slots. Package SHA-256: `4b160de69098ebedd965af0172b36d132dba2bdc2cd950c1c399d72d5a8203bd`.
+GitHub Actions run [Native build #44](https://github.com/abhinavgiri45/giri-browser/actions/runs/51760596716) passed on Debian 12. The job configured CMake, built the application and test executable, passed CTest, created the amd64 Debian package, installed it, checked the executable/desktop entry/icon paths, removed it and reinstalled it.
 
-The exact CI commands are recorded in `.github/workflows/build.yml`. The run did not start a graphical browser or navigate to websites. The tests do not cover WebEngine integration, interactive permission prompts, certificate errors, or profile isolation.
+The current QtTest suite covers search/address parsing, history URL redaction, bookmark/history lifecycle and persistence, SQLite open failure, download filename collisions and settings persistence. These are logic/database tests, not browser-engine integration tests.
 
-## Not tested
+## Runtime checks not yet established
 
-- WebEngine integration and security suites.
-- TLS errors, renderer crash recovery, interactive permission behavior, private mode, or profile separation.
-- Chromium sandbox status or software-rendering behavior.
-- Installation in a clean runtime-only Debian 12 VM.
-- Genuine X11 session, desktop menu/taskbar rendering, or Intel HD 2000 hardware.
-- Startup, memory, multi-tab, and navigation benchmarks.
+- Launching the browser in a genuine X11/desktop session and navigating real websites.
+- Download completion, interrupted-download handling and file replacement behavior.
+- TLS invalid-certificate handling and certificate-error UX.
+- Chromium sandbox status and renderer process isolation.
+- Private-profile cookie/storage isolation and profile teardown.
+- Interactive permission prompts and actual permission enforcement.
+- Session recovery after normal close and simulated crash.
+- Clean runtime-only Debian 12 installation, desktop menu/taskbar rendering and Intel HD 2000 behavior.
+- Startup, memory, multi-tab and navigation benchmarks.
+
+Commits after run #44 add session recovery and browser shortcuts. Their CI runs must pass before those changes are treated as build-verified. A green container build is not proof of a working graphical browser or a security audit.

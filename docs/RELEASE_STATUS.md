@@ -1,49 +1,45 @@
-# Release status — 0.1.0
+# Release status — 0.1.0 development line
 
 ## Verdict
 
-**NOT READY — RELEASE BLOCKED.** This checkout adds application icon integration and Debian packaging configuration to the existing MVP. It does not close the browser's security, functionality, test, or target-environment release gates.
+**RELEASE BLOCKED — functional development build, not production-ready.**
 
-## Implemented in this change
+The project has a native C++20/Qt 6 browser shell with Chromium-based page rendering. The latest confirmed baseline CI run is Native build #44. Newer changes add session recovery and browser shortcuts; those commits require their own successful CI run before they are considered build-verified.
 
-- The user-provided 1254×1254 PNG is preserved as `assets/giri-browser.png` and embedded as the Qt application/window icon.
-- 48, 64, 128, 256, and 512 pixel PNGs are installed in the matching freedesktop hicolor application-icon directories.
-- The desktop entry references the same `giri-browser` icon name and registers HTTP, HTTPS, and HTML MIME types.
-- CMake installs the executable to `/usr/bin` by default and configures a Debian amd64 package with Qt WebEngine and SQLite runtime dependencies.
-- CI is configured to build and upload a Debian package and checksum artifact. A configured workflow is not evidence of a successful run.
+## Implemented
 
-## Release-gate evidence
+- HTTP/HTTPS address navigation and DuckDuckGo/Google searches.
+- Multiple tabs, tab reordering, back/forward/reload/stop/home.
+- Separate off-the-record WebEngine profile per private tab; private tabs are excluded from history/bookmarks/session recovery.
+- SQLite bookmarks and history with removal and clear controls.
+- Download destination prompt, collision-safe suggested filename and progress/status feedback.
+- Saved search provider, homepage and download directory.
+- Limited cookies/cache/visited-link/history clearing.
+- Session recovery for up to 20 regular tabs, with best-effort URL redaction.
+- Find-in-page, zoom controls and common keyboard shortcuts.
+- Debian package configuration and desktop icon/entry installation.
+
+## Evidence
 
 | Check | State | Evidence / limitation |
 |---|---|---|
-| Existing authorized branch | PASS | Local checkout is `feat/m0-webengine-feasibility`, tracking `origin/feat/m0-webengine-feasibility`. |
-| Source icon preserved | PASS | Copied directly from the user-provided PNG; generated sizes are resampled from it without overlays. |
-| C++ build | PASS | GitHub Actions run 51757439255 configured and built on Debian 12 with GCC 12.2.0 and Qt 6.4.2. |
-| CTest | PASS | Run 51757439255 passed `giri-browser-tests`; eight test slots cover search/address parsing, history redaction, bookmark/history lifecycle/reopen, SQLite open failure, download collisions, and settings persistence. |
-| Debian package build | PASS | GitHub Actions run 51757439255 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
-| Debian package install/remove/reinstall and installed icon paths | PASS | Run 51757439255 installed the package, checked the executable/desktop/icons, removed it, checked binary removal, reinstalled, and checked the binary. This is a container, not clean desktop-session validation. |
-| Browser integration, real sites, downloads | NOT VERIFIED | CI builds and installs the app, but no website navigation or download has been tested in a running browser. |
-| Automated tests | PASS | Seven QtTest test slots passed in CI; no WebEngine integration tests exist yet. |
-| Chromium version/security patch provenance | BLOCKED | Must be established for the actual shipped Debian runtime. |
-| Chromium sandbox | BLOCKED | Requires runtime verification on the supported Giri OS kernel/session. |
-| TLS invalid-certificate behavior | NOT VERIFIED | No certificate test coverage exists. |
-| Permission UI and decisions | NOT VERIFIED | Implemented allow-once/deny prompts for supported Qt WebEngine feature requests with origin shown; graphical behavior is untested. |
-| Private profile isolation | NOT IMPLEMENTED | Existing browser uses a persistent profile. |
-| X11 and Intel HD 2000 validation | BLOCKED | Target hardware/session is not available here. |
-| Icon in installed shell/taskbar | NOT VERIFIED | Desktop entry and icon theme files are installed by configuration; visual install verification requires Debian desktop. |
-| License and artwork redistribution terms | BLOCKED | The repository and supplied icon do not include license/ownership terms. Package metadata records this gap. |
-| Formal SBOM and third-party license inventory | BLOCKED | The direct dependencies are listed in [third-party status](THIRD_PARTY.md), but no complete SPDX/CycloneDX inventory or verified license bundle exists. |
+| Debian 12 C++ build | PASS on baseline | Native build #44 passed. Later session/shortcut changes require the latest run to pass. |
+| CTest | PASS on baseline | Current tests cover logic/database behavior, not WebEngine runtime. |
+| Debian package install/remove/reinstall | PASS on baseline | Container checks only; no desktop launch. |
+| Real website navigation | NOT VERIFIED | No graphical runtime evidence. |
+| Downloads in running browser | NOT VERIFIED | UI/code only; no end-to-end transfer. |
+| Private-profile isolation/teardown | NOT VERIFIED | Off-the-record profile code exists; runtime behavior untested. |
+| Session restore/crash recovery | NOT VERIFIED | URL snapshot code exists; normal/crash recovery tests pending. |
+| Chromium sandbox | BLOCKED | Must be verified on the supported Giri OS kernel/session; do not disable it. |
+| TLS certificate rejection | NOT VERIFIED | Default Qt WebEngine behavior is relied on, not tested. |
+| Qt WebEngine security patch provenance | BLOCKED | Debian Bookworm package version and exact Chromium/backport lineage must be established. |
+| Genuine X11 and Intel HD 2000 | BLOCKED | Target desktop/hardware validation not performed. |
+| Project/artwork licensing and SBOM | BLOCKED | License/redistribution rights and complete machine-readable dependency inventory remain unresolved. |
 
-## Current implementation limits
+## Known limitations
 
-This remains an MVP with tabs, address/search navigation, DuckDuckGo and Google, SQLite bookmarks/history, basic saved settings, origin-labelled permission prompts, and download destination/progress UI. It does not implement tab groups, pinning, profiles, private browsing, session recovery, a full download manager, persistent permission management, tracking protection, extension execution, or synchronization. The bookmark/history UI is basic and is not a production browser library manager.
+No password manager/autofill, extensions, sync, tab groups, profile manager, persistent permission manager, complete download manager, download scanning or built-in malware protection. Data clearing is not a complete site-data wipe. Private browsing is not anonymity protection.
 
-No password manager is implemented. The application does not claim Chrome Sync, Google Safe Browsing, Chrome extension compatibility, complete ad blocking, or malware scanning.
+## Release conditions
 
-## Build identity
-
-- Project version: 0.1.0
-- CI compiler: GCC 12.2.0. CI Qt and Qt WebEngine packages: Debian 12's Qt 6.4.2 / Qt WebEngine 6.4.2-final+dfsg-1. Chromium base/security patch revision: NOT VERIFIED.
-- Debian package SHA-256: `4b160de69098ebedd965af0172b36d132dba2bdc2cd950c1c399d72d5a8203bd`.
-- CI run: [Native build #24](https://github.com/abhinavgiri45/giri-browser/actions/runs/51757439255).
-- CI artifact: `giri-browser-debian12-amd64` (run 51757439255; GitHub Actions retention applies).
+Do not publish a stable or security-hardened release until the engine patch set and licensing are reviewed, sandbox and TLS behavior are tested, WebEngine integration tests pass, and the browser is launched and exercised in a genuine Giri OS X11 desktop session on supported hardware. Keep the main branch unchanged until the release evidence is reviewed.

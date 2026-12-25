@@ -1,7 +1,42 @@
-# User guide (MVP)
+# User guide
 
-Launch **Giri Browser** from the desktop application menu or run `giri-browser` from a terminal. Use the selector beside the address field to choose DuckDuckGo or Google. Enter a site address or search phrase and press Enter. The + button opens a tab; tabs can be dragged to reorder and closed with their close control. Back, forward, reload, stop, and home are available in the navigation bar. Use the star button to save a bookmark. Double-click a history or bookmark item to open it; the bookmark list can remove entries and the history dialog can clear all history. The Settings menu saves the default search provider, HTTP/HTTPS homepage, and download directory. When a download begins, choose its destination in the file dialog; replacing an existing file requires a separate confirmation.
+Launch **Giri Browser** from the desktop application menu or run `giri-browser`.
 
-The search selector applies to searches and the Home button and is saved as the default. There is no private window, profile selector, site-data clearing control, tab group, pinned tab, session restore, dedicated download manager, or comprehensive keyboard shortcut set yet. HTTP/HTTPS pages can request selected browser features; each request shows its origin and starts denied until the user chooses Allow once.
+## Browsing
 
-Do not treat this MVP as a hardened browser for sensitive browsing. See [release status](RELEASE_STATUS.md) before use.
+Enter an HTTP/HTTPS address or a search phrase in the address bar. Choose DuckDuckGo or Google in the search-provider selector. The navigation bar provides Back, Forward, Reload, Stop and Home. Open tabs with **+** or Ctrl+T; drag tabs to reorder them. Close a tab with its close control or Ctrl+W.
+
+## Bookmarks and history
+
+Use the star button to bookmark the current page. The Bookmarks menu opens saved entries; double-click an entry to navigate and use Remove bookmark to delete it. The History menu lists visited pages and provides a clear-history control. History URLs are redacted on a best-effort basis before storage.
+
+## Downloads and settings
+
+When a download starts, choose its destination. Existing files require a separate replacement confirmation. The browser reports progress and completion/failure in the status bar. Settings lets you choose the default search provider, an HTTP/HTTPS homepage and an existing download directory.
+
+## Private tabs
+
+Use the private-tab button or Ctrl+Shift+N. A private tab uses its own off-the-record WebEngine profile; its browsing visits are not added to the local history or bookmarks. Closing the private tab discards its temporary profile. A file you explicitly download remains on disk. Private browsing is not anonymity: websites, network providers, DNS resolvers and the operating system may still observe activity.
+
+## Session recovery
+
+Giri Browser saves a local snapshot of up to 20 ordinary HTTP/HTTPS tabs and restores them at the next launch. Private tabs are never included. Session URLs are passed through the same best-effort redaction used for history, so some query parameters may not be restored.
+
+## Keyboard shortcuts
+
+- Ctrl+L: focus/select address bar
+- Ctrl+T: new tab
+- Ctrl+Shift+N: new private tab
+- Ctrl+W: close tab
+- Ctrl+Tab / Ctrl+Shift+Tab: next/previous tab
+- Ctrl+R: reload
+- Alt+Left / Alt+Right: back/forward
+- Ctrl+F: find in page
+- Ctrl+Plus / Ctrl+Minus: zoom in/out
+- Ctrl+0: reset zoom
+
+## Data clearing and limitations
+
+History → Clear cookies, cache and history requests deletion of profile cookies, HTTP cache, visited-link state and local history. It is not a complete site-data or forensic wipe. It does not promise to remove every site's local storage, IndexedDB, service-worker data, downloaded files, DNS/network caches or backups.
+
+This is a development build, not a hardened browser for sensitive browsing. The Chromium sandbox, certificate-error behavior, permission prompts, download flow, private-profile isolation and target desktop session still require runtime testing. See [release status](RELEASE_STATUS.md).

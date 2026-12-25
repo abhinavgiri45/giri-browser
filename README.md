@@ -1,70 +1,68 @@
 # Giri Browser
 
-**A native browser application for Giri OS.**
+**A native C++ browser for Giri OS.**
 
-Giri Browser is developed as a C++20 / Qt 6 Widgets application using Qt WebEngine (Chromium) for web rendering.
+Giri Browser is a Qt 6 Widgets application written in C++20. Qt WebEngine supplies the Chromium-based page renderer; SQLite stores local bookmarks and browsing history.
 
-## Development status
+## Current development build
 
-The `feat/m0-webengine-feasibility` branch contains an early native MVP, not a production-ready browser release. Debian 12 deployment, Chromium security maintenance, sandbox verification, and target-hardware testing remain release gates.
+The development branch now includes:
 
-The supplied blue glass globe is the application icon. Its original 1254×1254 PNG is embedded in the application; standard hicolor PNG sizes are installed for Linux desktop shells. The same icon is referenced by the desktop launcher and Debian package.
+- HTTP/HTTPS navigation and address-bar searches.
+- DuckDuckGo and Google search-provider selection.
+- Multiple movable tabs, back/forward, reload, stop and configurable homepage.
+- Private tabs backed by separate off-the-record WebEngine profiles.
+- SQLite bookmarks and history, with removal and clear controls.
+- Download destination selection, collision-safe filenames and progress/status feedback.
+- Saved homepage, search provider and download-directory settings.
+- Best-effort clearing of cookies, HTTP cache, visited-link state and local history.
+- Session recovery for up to 20 regular tabs. Session URLs are redacted before being saved; private tabs are excluded.
+- Find in page, zoom controls and common navigation/tab keyboard shortcuts.
 
-## MVP features
+This is a **functional development build**, not a production-ready or security-certified browser. A passing build does not prove that web pages, downloads, permissions, sandboxing or private-profile teardown work correctly at runtime.
 
-- Chromium-based web rendering through Qt WebEngine.
-- Built-in search-engine selector: **DuckDuckGo** and **Google**.
-- Address bar for website addresses and search queries.
-- Multiple tabs, back, forward, reload, and home.
-- SQLite-backed bookmarks and history with remove/clear controls.
-- Download destination prompt, collision-safe default naming, and progress status.
-- Saved search-provider, homepage, and download-directory settings.
-- Clear cookies, HTTP cache, visited-link state, and local history while retaining bookmarks/settings (not a complete site-data wipe).
-- Private tabs use separate off-the-record WebEngine profiles; private browsing does not add visited pages to local history or bookmarks.
-- Origin-labelled allow-once/deny prompts for supported WebEngine permissions.
-- Local-file and unsupported top-level URL schemes blocked.
-- Persistent Qt WebEngine profile data.
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+L | Focus and select the address bar |
+| Ctrl+T | New tab |
+| Ctrl+Shift+N | New private tab |
+| Ctrl+W | Close current tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Ctrl+R | Reload |
+| Alt+Left / Alt+Right | Back / forward |
+| Ctrl+F | Find in page |
+| Ctrl+Plus / Ctrl+Minus | Zoom in / out |
+| Ctrl+0 | Reset zoom |
 
 ## Build on Debian 12
-
-Install dependencies:
 
 ```sh
 sudo apt update
 sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-webengine-dev libsqlite3-dev
-```
-
-Configure, build, and run:
-
-```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/giri-browser
 ```
 
-Build a Debian package after the application build:
+Create a Debian package:
 
 ```sh
 cpack --config build/CPackConfig.cmake -G DEB -B build/packages
 sha256sum build/packages/*.deb
 ```
 
-The package uses `/usr/bin`, installs a desktop entry and hicolor icons, and declares Qt WebEngine and SQLite runtime dependencies. CI installs, removes, and reinstalls it in a Debian 12 container. Desktop-shell icon rendering and graphical browser launch have not been validated on a genuine desktop session.
+## Important limitations
 
-The exact Qt WebEngine package and Chromium security revision in the target image must be reviewed before distribution. Do not disable Chromium sandboxing to work around runtime problems.
+- No password manager, autofill, extension runtime, sync, tab groups, profiles UI or persistent permission manager.
+- No complete download manager, download scanning or built-in malware protection.
+- Clear browsing data does not guarantee removal of all local storage, IndexedDB, service-worker data, DNS/network caches, backups or forensic traces.
+- Private browsing does not hide activity from websites, network providers, DNS resolvers or the operating system. Files deliberately downloaded remain on disk.
+- The app relies on Qt WebEngine's certificate handling; certificate-error behavior has not been independently tested.
+- The Chromium sandbox, real website navigation, private-profile isolation and graphical desktop launch require runtime verification.
+- Debian 12's packaged Qt WebEngine version and Chromium security-patch provenance must be reviewed before distribution.
+- Project licensing, artwork rights and a complete machine-readable SBOM still need to be finalized.
 
-## Not implemented yet
-
-- Advanced site-data clearing beyond the documented cookie/cache/history controls.
-- Password storage or autofill.
-- Extension support.
-- Sync.
-- Persistent permission management and advanced tracking protection.
-- Verified sandbox, certificate-policy and target-hardware evidence.
-
-Private tabs keep cookies, cache and site storage in an off-the-record profile that is discarded when the tab closes. Downloads deliberately remain on disk if saved, and private mode does not hide activity from websites, network providers, DNS resolvers, or the operating system. Do not use it as anonymity protection. Passwords and tokens are not implemented and are not stored by this MVP. Google and DuckDuckGo are search providers, not offline services. Chrome Sync, Google Safe Browsing and Chrome extension compatibility are not provided.
-
-See [M0 feasibility assessment](docs/M0_FEASIBILITY.md) and [architecture decisions](docs/DECISIONS.md).
-
-Current implementation and validation details are in [architecture](docs/ARCHITECTURE.md), [user guide](docs/USER_GUIDE.md), [privacy behavior](docs/PRIVACY.md), [security status](docs/SECURITY.md), [threat model](docs/THREAT_MODEL.md), [test evidence](docs/TESTING.md), and [release status](docs/RELEASE_STATUS.md). The release remains blocked.
+See `docs/RELEASE_STATUS.md`, `docs/SECURITY.md`, `docs/PRIVACY.md` and `docs/TESTING.md`.
