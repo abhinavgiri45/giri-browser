@@ -1,4 +1,5 @@
 #include "browser_store.hpp"
+#include "browser_logic.hpp"
 
 #include <QDateTime>
 #include <QFile>
@@ -70,7 +71,9 @@ bool BrowserStore::execute(const char *sql) const
 
 bool BrowserStore::addHistory(const QString &title, const QUrl &url)
 {
-    if (!isOpen() || !url.isValid() || url.isEmpty()) {
+    if (!isOpen() || !url.isValid() || url.isEmpty() ||
+        (url.scheme() != QStringLiteral("http") &&
+         url.scheme() != QStringLiteral("https"))) {
         return false;
     }
 
@@ -82,7 +85,7 @@ bool BrowserStore::addHistory(const QString &title, const QUrl &url)
     }
 
     const QByteArray titleBytes = title.toUtf8();
-    const QByteArray urlBytes = url.toString(QUrl::FullyEncoded).toUtf8();
+    const QByteArray urlBytes = historySafeUrl(url).toString(QUrl::FullyEncoded).toUtf8();
     sqlite3_bind_text(statement, 1, titleBytes.constData(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(statement, 2, urlBytes.constData(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_int64(statement, 3, QDateTime::currentSecsSinceEpoch());
@@ -93,7 +96,9 @@ bool BrowserStore::addHistory(const QString &title, const QUrl &url)
 
 bool BrowserStore::addBookmark(const QString &title, const QUrl &url)
 {
-    if (!isOpen() || !url.isValid() || url.isEmpty()) {
+    if (!isOpen() || !url.isValid() || url.isEmpty() ||
+        (url.scheme() != QStringLiteral("http") &&
+         url.scheme() != QStringLiteral("https"))) {
         return false;
     }
 
@@ -113,6 +118,29 @@ bool BrowserStore::addBookmark(const QString &title, const QUrl &url)
     const bool success = sqlite3_step(statement) == SQLITE_DONE;
     sqlite3_finalize(statement);
     return success;
+}
+
+bool BrowserStore::removeBookmark(const QUrl &url)
+{
+    if (!isOpen() || !url.isValid() || url.isEmpty()) {
+        return false;
+    }
+    sqlite3_stmt *statement = nullptr;
+    constexpr const char *sql = "DELETE FROM bookmarks WHERE url=?1;";
+    if (sqlite3_prepare_v2(database_, sql, -1, &statement, nullptr) != SQLITE_OK) {
+        return false;
+    }
+    const QByteArray urlBytes = url.toString(QUrl::FullyEncoded).toUtf8();
+    const bool bound = sqlite3_bind_text(statement, 1, urlBytes.constData(), -1,
+                                         SQLITE_TRANSIENT) == SQLITE_OK;
+    const bool success = bound && sqlite3_step(statement) == SQLITE_DONE;
+    sqlite3_finalize(statement);
+    return success;
+}
+
+bool BrowserStore::clearHistory()
+{
+    return isOpen() && execute("DELETE FROM history;");
 }
 
 QList<HistoryEntry> BrowserStore::history(int limit) const

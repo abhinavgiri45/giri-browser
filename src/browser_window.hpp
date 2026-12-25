@@ -4,9 +4,11 @@
 
 #include <QMainWindow>
 #include <QPointer>
+#include <QSettings>
 
 class QComboBox;
 class QLineEdit;
+class QProgressBar;
 class QTabWidget;
 class QWebEngineDownloadRequest;
 class QWebEngineProfile;
@@ -29,6 +31,8 @@ private:
     void addBookmark();
     void showHistory();
     void showBookmarks();
+    void showSettings();
+    void openCurrentUrl(const QUrl &url);
     void handleDownload(QWebEngineDownloadRequest *download);
     QUrl searchUrl(const QString &query) const;
     QString selectedSearchEngine() const;
@@ -36,6 +40,8 @@ private:
     QTabWidget *tabs_ = nullptr;
     QLineEdit *addressBar_ = nullptr;
     QComboBox *searchEngine_ = nullptr;
+    QProgressBar *progress_ = nullptr;
     QWebEngineProfile *profile_ = nullptr;
+    QSettings settings_;
     BrowserStore store_;
 };

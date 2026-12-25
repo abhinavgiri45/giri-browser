@@ -1,25 +1,33 @@
 #include "browser_window.hpp"
+#include "browser_logic.hpp"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProgressBar>
+#include <QPushButton>
 #include <QStandardPaths>
-#include <QRegularExpression>
+#include <QSettings>
 #include <QStatusBar>
 #include <QStringList>
-#include <QFileInfo>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
-#include <QUrlQuery>
 #include <QVBoxLayout>
+#include <QUrlQuery>
 #include <QWebEngineDownloadRequest>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
@@ -36,16 +44,10 @@ QString dataPath(const QString &name)
     return base + QLatin1Char('/') + name;
 }
 
-bool looksLikeAddress(const QString &text)
+SearchProvider providerFromName(const QString &name)
 {
-    if (text.contains(QRegularExpression(QStringLiteral("\\s")))) {
-        return false;
-    }
-    const QUrl candidate = QUrl::fromUserInput(text);
-    return candidate.isValid() && !candidate.host().isEmpty() &&
-        (text.contains(QLatin1Char('.')) || text.startsWith(QStringLiteral("localhost")) ||
-         text.startsWith(QStringLiteral("http://")) ||
-         text.startsWith(QStringLiteral("https://")));
+    return name == QStringLiteral("Google")
+        ? SearchProvider::Google : SearchProvider::DuckDuckGo;
 }
 }
 
@@ -60,6 +62,10 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     profile_->setPersistentStoragePath(dataPath(QStringLiteral("webengine")));
     profile_->setCachePath(dataPath(QStringLiteral("cache")));
     profile_->setPersistentCookiesPolicy(QWebEngineProfile::ForcePersistentCookies);
+    profile_->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, false);
+    profile_->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
+    profile_->settings()->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, false);
+    profile_->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, false);
     connect(profile_, &QWebEngineProfile::downloadRequested,
             this, &BrowserWindow::handleDownload);
 
@@ -88,14 +94,24 @@ BrowserWindow::BrowserWindow(QWidget *parent)
         if (currentView()) currentView()->reload();
     });
     addButton(QStringLiteral("⌂"), QStringLiteral("Home"), [this] {
-        navigate(selectedSearchEngine() == QStringLiteral("Google")
-            ? QStringLiteral("https://www.google.com/")
-            : QStringLiteral("https://duckduckgo.com/"));
+        navigate(settings_.value(QStringLiteral("browser/homepage"),
+            QStringLiteral("https://duckduckgo.com/")).toString());
+    });
+
+    addButton(QStringLiteral("■"), QStringLiteral("Stop loading"), [this] {
+        if (currentView() != nullptr) currentView()->stop();
     });
 
     searchEngine_ = new QComboBox(toolbar);
     searchEngine_->addItem(QStringLiteral("DuckDuckGo"), QStringLiteral("DuckDuckGo"));
     searchEngine_->addItem(QStringLiteral("Google"), QStringLiteral("Google"));
+    const QString defaultProvider = settings_.value(QStringLiteral("search/provider"),
+        QStringLiteral("DuckDuckGo")).toString();
+    searchEngine_->setCurrentIndex(searchEngine_->findData(defaultProvider));
+    if (searchEngine_->currentIndex() < 0) searchEngine_->setCurrentIndex(0);
+    connect(searchEngine_, &QComboBox::currentIndexChanged, this, [this] {
+        settings_.setValue(QStringLiteral("search/provider"), selectedSearchEngine());
+    });
     toolbar->addWidget(searchEngine_);
 
     addressBar_ = new QLineEdit(toolbar);
@@ -114,6 +130,13 @@ BrowserWindow::BrowserWindow(QWidget *parent)
         addBookmark();
     });
 
+    progress_ = new QProgressBar(this);
+    progress_->setRange(0, 100);
+    progress_->setTextVisible(false);
+    progress_->setMaximumWidth(180);
+    progress_->hide();
+    statusBar()->addPermanentWidget(progress_);
+
     auto *historyMenu = menuBar()->addMenu(QStringLiteral("History"));
     QAction *showHistoryAction = historyMenu->addAction(QStringLiteral("Show history"));
     connect(showHistoryAction, &QAction::triggered, this, &BrowserWindow::showHistory);
@@ -121,6 +144,10 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     auto *bookmarksMenu = menuBar()->addMenu(QStringLiteral("Bookmarks"));
     QAction *showBookmarksAction = bookmarksMenu->addAction(QStringLiteral("Show bookmarks"));
     connect(showBookmarksAction, &QAction::triggered, this, &BrowserWindow::showBookmarks);
+
+    auto *settingsMenu = menuBar()->addMenu(QStringLiteral("Settings"));
+    QAction *settingsAction = settingsMenu->addAction(QStringLiteral("Browser settings…"));
+    connect(settingsAction, &QAction::triggered, this, &BrowserWindow::showSettings);
 
     tabs_ = new QTabWidget(this);
     tabs_->setDocumentMode(true);
@@ -167,7 +194,18 @@ void BrowserWindow::createTab(const QUrl &url)
             updateAddressBar(changedUrl);
         }
     });
+    connect(view, &QWebEngineView::iconChanged, this, [this, view] {
+        const int tabIndex = tabs_->indexOf(view);
+        if (tabIndex >= 0) tabs_->setTabIcon(tabIndex, view->icon());
+    });
+    connect(view, &QWebEngineView::loadStarted, this, [this, view] {
+        if (view == currentView()) progress_->show();
+    });
+    connect(view, &QWebEngineView::loadProgress, this, [this, view](int value) {
+        if (view == currentView()) progress_->setValue(value);
+    });
     connect(view, &QWebEngineView::loadFinished, this, [this, view](bool ok) {
+        if (view == currentView()) progress_->hide();
         if (ok && view->url().scheme() != QStringLiteral("about")) {
             store_.addHistory(view->title(), view->url());
         }
@@ -186,28 +224,17 @@ void BrowserWindow::navigate(const QString &input)
     if (input.trimmed().isEmpty() || currentView() == nullptr) {
         return;
     }
-    const QString value = input.trimmed();
-    if (looksLikeAddress(value)) {
-        QUrl url = QUrl::fromUserInput(value);
-        if (url.scheme().isEmpty()) {
-            url.setScheme(QStringLiteral("https"));
-        }
-        currentView()->load(url);
+    const QUrl destination = resolveAddressInput(providerFromName(selectedSearchEngine()), input);
+    if (!destination.isValid() || destination.isEmpty()) {
+        statusBar()->showMessage(QStringLiteral("Enter a valid HTTP or HTTPS address, or a search query."), 5000);
         return;
     }
-    currentView()->load(searchUrl(value));
+    currentView()->load(destination);
 }
 
 QUrl BrowserWindow::searchUrl(const QString &query) const
 {
-    const QString base = selectedSearchEngine() == QStringLiteral("Google")
-        ? QStringLiteral("https://www.google.com/search")
-        : QStringLiteral("https://duckduckgo.com/");
-    QUrl url(base);
-    QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("q"), query);
-    url.setQuery(parameters);
-    return url;
+    return ::searchUrl(providerFromName(selectedSearchEngine()), query);
 }
 
 QString BrowserWindow::selectedSearchEngine() const
@@ -243,33 +270,127 @@ void BrowserWindow::addBookmark()
 
 void BrowserWindow::showHistory()
 {
-    QStringList lines;
-    for (const HistoryEntry &entry : store_.history()) {
-        lines.append(entry.title + QStringLiteral("\n") + entry.url.toString());
-    }
-    QMessageBox dialog(this);
+    QDialog dialog(this);
     dialog.setWindowTitle(QStringLiteral("Browsing history"));
-    dialog.setText(lines.isEmpty()
-        ? QStringLiteral("No browsing history yet.")
-        : lines.mid(0, 40).join(QStringLiteral("\n\n")));
-    dialog.setStandardButtons(QMessageBox::Ok);
+    dialog.resize(720, 480);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *list = new QListWidget(&dialog);
+    const QList<HistoryEntry> entries = store_.history();
+    for (const HistoryEntry &entry : entries) {
+        auto *item = new QListWidgetItem(entry.title.isEmpty()
+            ? entry.url.toDisplayString() : entry.title + QStringLiteral(" — ") + entry.url.toDisplayString());
+        item->setData(Qt::UserRole, entry.url);
+        list->addItem(item);
+    }
+    layout->addWidget(list);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    auto *clear = buttons->addButton(QStringLiteral("Clear history"), QDialogButtonBox::DestructiveRole);
+    layout->addWidget(buttons);
+    connect(list, &QListWidget::itemDoubleClicked, &dialog, [this, &dialog](QListWidgetItem *item) {
+        openCurrentUrl(item->data(Qt::UserRole).toUrl());
+        dialog.accept();
+    });
+    connect(clear, &QPushButton::clicked, &dialog, [this, &dialog] {
+        if (QMessageBox::question(this, QStringLiteral("Clear history"),
+                QStringLiteral("Delete all browsing history?")) == QMessageBox::Yes) {
+            if (store_.clearHistory()) statusBar()->showMessage(QStringLiteral("History cleared"), 3000);
+            dialog.accept();
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     dialog.exec();
 }
 
 void BrowserWindow::showBookmarks()
 {
     const QList<BookmarkEntry> entries = store_.bookmarks();
-    if (entries.isEmpty()) {
-        QMessageBox::information(this, QStringLiteral("Bookmarks"),
-                                 QStringLiteral("No bookmarks saved yet."));
+    QDialog dialog(this);
+    dialog.setWindowTitle(QStringLiteral("Bookmarks"));
+    dialog.resize(640, 420);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *list = new QListWidget(&dialog);
+    for (const BookmarkEntry &entry : entries) {
+        auto *item = new QListWidgetItem(entry.title.isEmpty()
+            ? entry.url.toDisplayString() : entry.title + QStringLiteral(" — ") + entry.url.toDisplayString());
+        item->setData(Qt::UserRole, entry.url);
+        list->addItem(item);
+    }
+    layout->addWidget(list);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    auto *remove = buttons->addButton(QStringLiteral("Remove bookmark"), QDialogButtonBox::DestructiveRole);
+    layout->addWidget(buttons);
+    connect(list, &QListWidget::itemDoubleClicked, &dialog, [this, &dialog](QListWidgetItem *item) {
+        openCurrentUrl(item->data(Qt::UserRole).toUrl());
+        dialog.accept();
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem *item = list->currentItem();
+        if (item != nullptr && store_.removeBookmark(item->data(Qt::UserRole).toUrl())) {
+            delete list->takeItem(list->row(item));
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    dialog.exec();
+}
+
+void BrowserWindow::showSettings()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(QStringLiteral("Giri Browser settings"));
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *form = new QFormLayout();
+    auto *provider = new QComboBox(&dialog);
+    provider->addItem(QStringLiteral("DuckDuckGo"), QStringLiteral("DuckDuckGo"));
+    provider->addItem(QStringLiteral("Google"), QStringLiteral("Google"));
+    provider->setCurrentIndex(qMax(0, provider->findData(selectedSearchEngine())));
+    auto *homepage = new QLineEdit(settings_.value(QStringLiteral("browser/homepage"),
+        QStringLiteral("https://duckduckgo.com/")).toString(), &dialog);
+    auto *downloads = new QLineEdit(settings_.value(QStringLiteral("downloads/directory"),
+        QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString(), &dialog);
+    auto *browse = new QPushButton(QStringLiteral("Choose…"), &dialog);
+    auto *downloadRow = new QWidget(&dialog);
+    auto *downloadLayout = new QHBoxLayout(downloadRow);
+    downloadLayout->setContentsMargins(0, 0, 0, 0);
+    downloadLayout->addWidget(downloads);
+    downloadLayout->addWidget(browse);
+    form->addRow(QStringLiteral("Default search provider"), provider);
+    form->addRow(QStringLiteral("Homepage"), homepage);
+    form->addRow(QStringLiteral("Download directory"), downloadRow);
+    layout->addLayout(form);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(browse, &QPushButton::clicked, &dialog, [&dialog, downloads] {
+        const QString chosen = QFileDialog::getExistingDirectory(&dialog,
+            QStringLiteral("Choose download directory"), downloads->text());
+        if (!chosen.isEmpty()) downloads->setText(chosen);
+    });
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    const QUrl home(homepage->text().trimmed());
+    const QFileInfo directory(downloads->text().trimmed());
+    if (!home.isValid() || home.host().isEmpty() ||
+        (home.scheme() != QStringLiteral("https") && home.scheme() != QStringLiteral("http")) ||
+        !directory.isDir()) {
+        QMessageBox::warning(this, QStringLiteral("Settings"),
+            QStringLiteral("Use an HTTP or HTTPS homepage and an existing download directory."));
         return;
     }
-    QStringList lines;
-    for (const BookmarkEntry &entry : entries) {
-        lines.append(entry.title + QStringLiteral("\n") + entry.url.toString());
+    settings_.setValue(QStringLiteral("search/provider"), provider->currentData().toString());
+    settings_.setValue(QStringLiteral("browser/homepage"), home.toString(QUrl::FullyEncoded));
+    settings_.setValue(QStringLiteral("downloads/directory"), directory.absoluteFilePath());
+    searchEngine_->setCurrentIndex(searchEngine_->findData(provider->currentData()));
+    settings_.sync();
+    statusBar()->showMessage(QStringLiteral("Settings saved"), 3000);
+}
+
+void BrowserWindow::openCurrentUrl(const QUrl &url)
+{
+    if (currentView() != nullptr && url.isValid() &&
+        (url.scheme() == QStringLiteral("http") || url.scheme() == QStringLiteral("https"))) {
+        currentView()->load(url);
     }
-    QMessageBox::information(this, QStringLiteral("Bookmarks"),
-                             lines.join(QStringLiteral("\n\n")));
 }
 
 void BrowserWindow::handleDownload(QWebEngineDownloadRequest *download)
@@ -278,18 +399,46 @@ void BrowserWindow::handleDownload(QWebEngineDownloadRequest *download)
         return;
     }
     const QString suggested = download->downloadFileName();
+    const QString defaultDirectory = settings_.value(QStringLiteral("downloads/directory"),
+        QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();
     const QString destination = QFileDialog::getSaveFileName(
         this, QStringLiteral("Save download"),
-        QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)
-            + QLatin1Char('/') + suggested);
+        defaultDirectory + QLatin1Char('/') + suggested);
     if (destination.isEmpty()) {
         download->cancel();
         return;
     }
     const QFileInfo fileInfo(destination);
+    if (fileInfo.isDir() || fileInfo.fileName().isEmpty()) {
+        download->cancel();
+        QMessageBox::warning(this, QStringLiteral("Download"),
+            QStringLiteral("Choose a file path, not a directory."));
+        return;
+    }
+    if (fileInfo.exists() && QMessageBox::question(this, QStringLiteral("Replace file?"),
+            QStringLiteral("A file with this name already exists. Replace it?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        download->cancel();
+        return;
+    }
     download->setDownloadDirectory(fileInfo.absolutePath());
     download->setDownloadFileName(fileInfo.fileName());
     download->accept();
-    statusBar()->showMessage(QStringLiteral("Download started: ") + fileInfo.fileName(),
-                             5000);
+    connect(download, &QWebEngineDownloadRequest::receivedBytesChanged, this, [this, download] {
+        const qint64 total = download->totalBytes();
+        if (total > 0) {
+            statusBar()->showMessage(QStringLiteral("Downloading %1 — %2%")
+                .arg(download->downloadFileName())
+                .arg((download->receivedBytes() * 100) / total));
+        }
+    });
+    connect(download, &QWebEngineDownloadRequest::stateChanged, this, [this, download] {
+        if (download->state() == QWebEngineDownloadRequest::DownloadCompleted) {
+            statusBar()->showMessage(QStringLiteral("Download complete: ") + download->downloadFileName(), 5000);
+        } else if (download->state() == QWebEngineDownloadRequest::DownloadInterrupted) {
+            statusBar()->showMessage(QStringLiteral("Download failed: ") + download->interruptReasonString(), 10000);
+        } else if (download->state() == QWebEngineDownloadRequest::DownloadCancelled) {
+            statusBar()->showMessage(QStringLiteral("Download cancelled"), 3000);
+        }
+    });
 }

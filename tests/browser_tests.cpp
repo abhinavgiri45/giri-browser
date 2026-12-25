@@ -1,0 +1,81 @@
+#include "../src/browser_logic.hpp"
+#include "../src/browser_store.hpp"
+
+#include <QTemporaryDir>
+#include <QUrlQuery>
+#include <QtTest>
+
+class BrowserTests final : public QObject {
+    Q_OBJECT
+
+private slots:
+    void searchProviderUrls();
+    void addressResolution();
+    void sensitiveHistoryPartsAreRemoved();
+    void bookmarkHistoryLifecycle();
+};
+
+void BrowserTests::searchProviderUrls()
+{
+    const QUrl ddg = searchUrl(SearchProvider::DuckDuckGo, QStringLiteral("café 東京"));
+    const QUrl google = searchUrl(SearchProvider::Google, QStringLiteral("café 東京"));
+    QCOMPARE(ddg.host(), QStringLiteral("duckduckgo.com"));
+    QCOMPARE(google.host(), QStringLiteral("www.google.com"));
+    QCOMPARE(QUrlQuery(ddg).queryItemValue(QStringLiteral("q")), QStringLiteral("café 東京"));
+    QCOMPARE(QUrlQuery(google).queryItemValue(QStringLiteral("q")), QStringLiteral("café 東京"));
+}
+
+void BrowserTests::addressResolution()
+{
+    const QUrl domain = resolveAddressInput(SearchProvider::DuckDuckGo,
+                                             QStringLiteral("example.com/path"));
+    QCOMPARE(domain.scheme(), QStringLiteral("https"));
+    QCOMPARE(domain.host(), QStringLiteral("example.com"));
+
+    const QUrl query = resolveAddressInput(SearchProvider::Google,
+                                            QStringLiteral("two words"));
+    QCOMPARE(query.host(), QStringLiteral("www.google.com"));
+    QCOMPARE(QUrlQuery(query).queryItemValue(QStringLiteral("q")),
+             QStringLiteral("two words"));
+
+    QVERIFY(resolveAddressInput(SearchProvider::Google,
+                                QStringLiteral("file:///etc/passwd")).isEmpty());
+}
+
+void BrowserTests::sensitiveHistoryPartsAreRemoved()
+{
+    const QUrl input(QStringLiteral(
+        "https://alice:secret@example.com/path?keep=yes&access_token=hidden&CODE=private#fragment"));
+    const QUrl safe = historySafeUrl(input);
+    QVERIFY(safe.userInfo().isEmpty());
+    QVERIFY(safe.fragment().isEmpty());
+    QUrlQuery query(safe);
+    QCOMPARE(query.queryItemValue(QStringLiteral("keep")), QStringLiteral("yes"));
+    QVERIFY(!query.hasQueryItem(QStringLiteral("access_token")));
+    QVERIFY(!query.hasQueryItem(QStringLiteral("CODE")));
+}
+
+void BrowserTests::bookmarkHistoryLifecycle()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    BrowserStore store(directory.filePath(QStringLiteral("browser.sqlite")));
+    QVERIFY2(store.isOpen(), qPrintable(store.errorString()));
+
+    const QUrl page(QStringLiteral("https://example.com/?token=secret"));
+    QVERIFY(store.addBookmark(QStringLiteral("Example"), page));
+    QCOMPARE(store.bookmarks().size(), 1);
+    QVERIFY(store.addHistory(QStringLiteral("Example"), page));
+    QCOMPARE(store.history().size(), 1);
+    QVERIFY(!store.history().first().url.query().contains(QStringLiteral("secret")));
+    QVERIFY(store.removeBookmark(page));
+    QVERIFY(store.bookmarks().isEmpty());
+    QVERIFY(store.clearHistory());
+    QVERIFY(store.history().isEmpty());
+
+    QVERIFY(!store.addHistory(QStringLiteral("Local"), QUrl(QStringLiteral("file:///tmp/a"))));
+    QVERIFY(!store.addBookmark(QStringLiteral("Local"), QUrl(QStringLiteral("file:///tmp/a"))));
+}
+
+QTEST_GUILESS_MAIN(BrowserTests)
+#include "browser_tests.moc"

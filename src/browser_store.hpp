@@ -29,6 +29,8 @@ public:
     [[nodiscard]] QString errorString() const;
     bool addHistory(const QString &title, const QUrl &url);
     bool addBookmark(const QString &title, const QUrl &url);
+    bool removeBookmark(const QUrl &url);
+    bool clearHistory();
     [[nodiscard]] QList<HistoryEntry> history(int limit = 500) const;
     [[nodiscard]] QList<BookmarkEntry> bookmarks() const;
 

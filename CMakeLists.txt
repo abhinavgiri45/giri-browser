@@ -15,6 +15,7 @@ set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets WebEngineCore)
 find_package(SQLite3 REQUIRED)
+include(CTest)
 
 qt_add_executable(giri-browser
     src/main.cpp
@@ -22,6 +23,8 @@ qt_add_executable(giri-browser
     src/browser_window.hpp
     src/browser_store.cpp
     src/browser_store.hpp
+    src/browser_logic.cpp
+    src/browser_logic.hpp
     resources/giri-browser.qrc
 )
 
@@ -35,6 +38,24 @@ target_link_libraries(giri-browser PRIVATE
 target_compile_options(giri-browser PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Werror>
 )
+
+if(BUILD_TESTING)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+    qt_add_executable(giri-browser-tests
+        tests/browser_tests.cpp
+        src/browser_logic.cpp
+        src/browser_logic.hpp
+        src/browser_store.cpp
+        src/browser_store.hpp
+    )
+    target_link_libraries(giri-browser-tests PRIVATE
+        Qt6::Core Qt6::Test SQLite::SQLite3
+    )
+    target_compile_options(giri-browser-tests PRIVATE
+        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Werror>
+    )
+    add_test(NAME giri-browser-tests COMMAND giri-browser-tests)
+endif()
 
 install(TARGETS giri-browser
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
