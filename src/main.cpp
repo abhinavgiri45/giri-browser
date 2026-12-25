@@ -12,6 +12,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("Giri Browser");
     QCoreApplication::setOrganizationName("Giri OS");
     QCoreApplication::setApplicationVersion("0.1.0");
+    QGuiApplication::setDesktopFileName(QStringLiteral("giri-browser"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/giri-browser.png")));
 
     const QString dataDirectory = QStandardPaths::writableLocation(
         QStandardPaths::AppDataLocation);

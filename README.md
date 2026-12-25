@@ -6,7 +6,9 @@ Giri Browser is developed as a C++20 / Qt 6 Widgets application using Qt WebEngi
 
 ## Development status
 
-The `feat/m0-webengine-feasibility` branch contains the first native MVP implementation. It is an early development build, not a production-ready browser release. Debian 12 deployment, Chromium security maintenance, sandbox verification, and target-hardware testing remain release gates.
+The `feat/m0-webengine-feasibility` branch contains an early native MVP, not a production-ready browser release. Debian 12 deployment, Chromium security maintenance, sandbox verification, and target-hardware testing remain release gates.
+
+The supplied blue glass globe is the application icon. Its original 1254×1254 PNG is embedded in the application; standard hicolor PNG sizes are installed for Linux desktop shells. The same icon is referenced by the desktop launcher and Debian package.
 
 ## MVP features
 
@@ -34,6 +36,15 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ./build/giri-browser
 ```
+
+Build a Debian package after the application build:
+
+```sh
+cpack --config build/CPackConfig.cmake -G DEB -B build/packages
+sha256sum build/packages/*.deb
+```
+
+The package uses `/usr/bin`, installs a desktop entry and hicolor icons, and declares Qt WebEngine and SQLite runtime dependencies. Package installation and desktop-shell icon rendering have not yet been validated on a clean Debian 12 system.
 
 The exact Qt WebEngine package and Chromium security revision in the target image must be reviewed before distribution. Do not disable Chromium sandboxing to work around runtime problems.
 

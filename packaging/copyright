@@ -1,0 +1,16 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Giri Browser
+Source: https://github.com/abhinavgiri45/giri-browser
+
+Files: *
+Copyright: Copyright and license information not supplied in this repository.
+License: unknown
+ The source repository does not include license terms. Distribution rights
+ have not been established by this package metadata. Obtain and include the
+ applicable license before publishing or redistributing this package.
+
+Files: assets/giri-browser.png assets/icons/hicolor/*/apps/giri-browser.png
+Copyright: User-provided artwork; original author and license not identified.
+License: unknown
+ The artwork was supplied for this project. Its broader redistribution terms
+ have not been identified.

@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="giri-browser.png">../assets/giri-browser.png</file>
+  </qresource>
+</RCC>
