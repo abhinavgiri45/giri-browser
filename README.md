@@ -20,6 +20,7 @@ The supplied blue glass globe is the application icon. Its original 1254×1254 P
 - Download destination prompt, collision-safe default naming, and progress status.
 - Saved search-provider, homepage, and download-directory settings.
 - Clear cookies, HTTP cache, visited-link state, and local history while retaining bookmarks/settings (not a complete site-data wipe).
+- Private tabs use separate off-the-record WebEngine profiles; private browsing does not add visited pages to local history or bookmarks.
 - Origin-labelled allow-once/deny prompts for supported WebEngine permissions.
 - Local-file and unsupported top-level URL schemes blocked.
 - Persistent Qt WebEngine profile data.
@@ -55,14 +56,14 @@ The exact Qt WebEngine package and Chromium security revision in the target imag
 
 ## Not implemented yet
 
-- Private browsing / ephemeral profiles.
+- Advanced site-data clearing beyond the documented cookie/cache/history controls.
 - Password storage or autofill.
 - Extension support.
 - Sync.
 - Persistent permission management and advanced tracking protection.
 - Verified sandbox, certificate-policy and target-hardware evidence.
 
-Passwords and tokens are not implemented and are not stored by this MVP. Google and DuckDuckGo are search providers, not offline services. Chrome Sync, Google Safe Browsing and Chrome extension compatibility are not provided.
+Private tabs keep cookies, cache and site storage in an off-the-record profile that is discarded when the tab closes. Downloads deliberately remain on disk if saved, and private mode does not hide activity from websites, network providers, DNS resolvers, or the operating system. Do not use it as anonymity protection. Passwords and tokens are not implemented and are not stored by this MVP. Google and DuckDuckGo are search providers, not offline services. Chrome Sync, Google Safe Browsing and Chrome extension compatibility are not provided.
 
 See [M0 feasibility assessment](docs/M0_FEASIBILITY.md) and [architecture decisions](docs/DECISIONS.md).
 
