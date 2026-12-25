@@ -2,7 +2,7 @@
 
 ## Automated CI
 
-GitHub Actions run [Native build #20](https://github.com/abhinavgiri45/giri-browser/actions/runs/51756511152) passed in a Debian 12 container. It used GCC 12.2.0 and Debian Qt/Qt WebEngine 6.4.2 packages. The run configured CMake, built the application and test executable, passed CTest, created `giri-browser_0.1.0_amd64.deb`, installed it with apt, and verified the executable, desktop entry, and 48/64/128/256/512 pixel icon paths. The CTest executable contains seven test slots. Package SHA-256: `2dfd203f5f58b6401f68c9bae646d2584c982279a042995bb4cd11c86b482cd2`.
+GitHub Actions run [Native build #24](https://github.com/abhinavgiri45/giri-browser/actions/runs/51757439255) passed in a Debian 12 container. It used GCC 12.2.0 and Debian Qt/Qt WebEngine 6.4.2 packages. The run configured CMake, built the application and test executable, passed CTest, created `giri-browser_0.1.0_amd64.deb`, installed it with apt, checked the executable, desktop entry, and all five icon paths, removed the package, and reinstalled it. The CTest executable contains eight test slots. Package SHA-256: `4b160de69098ebedd965af0172b36d132dba2bdc2cd950c1c399d72d5a8203bd`.
 
 The exact CI commands are recorded in `.github/workflows/build.yml`. The run did not start a graphical browser or navigate to websites. The tests do not cover WebEngine integration, interactive permission prompts, certificate errors, or profile isolation.
 

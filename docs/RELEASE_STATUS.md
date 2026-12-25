@@ -18,10 +18,10 @@
 |---|---|---|
 | Existing authorized branch | PASS | Local checkout is `feat/m0-webengine-feasibility`, tracking `origin/feat/m0-webengine-feasibility`. |
 | Source icon preserved | PASS | Copied directly from the user-provided PNG; generated sizes are resampled from it without overlays. |
-| C++ build | PASS | GitHub Actions run 51756511152 configured and built on Debian 12 with GCC 12.2.0 and Qt 6.4.2. |
-| CTest | PASS | Run 51756511152 passed `giri-browser-tests`; seven test slots cover search/address parsing, history redaction, bookmark/history lifecycle, SQLite open failure, download collisions, and settings persistence. |
-| Debian package build | PASS | GitHub Actions run 51756511152 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
-| Debian package install and installed icon paths | PASS | Run 51756511152 installed the package with apt and checked the executable, desktop entry, and each hicolor PNG path. This is a container install, not clean desktop-session validation. |
+| C++ build | PASS | GitHub Actions run 51757439255 configured and built on Debian 12 with GCC 12.2.0 and Qt 6.4.2. |
+| CTest | PASS | Run 51757439255 passed `giri-browser-tests`; eight test slots cover search/address parsing, history redaction, bookmark/history lifecycle/reopen, SQLite open failure, download collisions, and settings persistence. |
+| Debian package build | PASS | GitHub Actions run 51757439255 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
+| Debian package install/remove/reinstall and installed icon paths | PASS | Run 51757439255 installed the package, checked the executable/desktop/icons, removed it, checked binary removal, reinstalled, and checked the binary. This is a container, not clean desktop-session validation. |
 | Browser integration, real sites, downloads | NOT VERIFIED | CI builds and installs the app, but no website navigation or download has been tested in a running browser. |
 | Automated tests | PASS | Seven QtTest test slots passed in CI; no WebEngine integration tests exist yet. |
 | Chromium version/security patch provenance | BLOCKED | Must be established for the actual shipped Debian runtime. |
@@ -44,6 +44,6 @@ No password manager is implemented. The application does not claim Chrome Sync, 
 
 - Project version: 0.1.0
 - CI compiler: GCC 12.2.0. CI Qt and Qt WebEngine packages: Debian 12's Qt 6.4.2 / Qt WebEngine 6.4.2-final+dfsg-1. Chromium base/security patch revision: NOT VERIFIED.
-- Debian package SHA-256: `2dfd203f5f58b6401f68c9bae646d2584c982279a042995bb4cd11c86b482cd2`.
-- CI run: [Native build #20](https://github.com/abhinavgiri45/giri-browser/actions/runs/51756511152).
-- CI artifact: `giri-browser-debian12-amd64` (run 51756511152; GitHub Actions retention applies).
+- Debian package SHA-256: `4b160de69098ebedd965af0172b36d132dba2bdc2cd950c1c399d72d5a8203bd`.
+- CI run: [Native build #24](https://github.com/abhinavgiri45/giri-browser/actions/runs/51757439255).
+- CI artifact: `giri-browser-debian12-amd64` (run 51757439255; GitHub Actions retention applies).
