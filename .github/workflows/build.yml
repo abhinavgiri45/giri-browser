@@ -28,7 +28,15 @@ jobs:
       - name: Build Debian package
         run: cpack --config build/CPackConfig.cmake -G DEB -B build/packages
       - name: Record package checksum
-        run: sha256sum build/packages/*.deb > build/packages/SHA256SUMS
+        run: sha256sum build/packages/*.deb | tee build/packages/SHA256SUMS
+      - name: Install package and verify desktop assets
+        run: |
+          apt-get install --yes ./build/packages/giri-browser_0.1.0_amd64.deb
+          test -x /usr/bin/giri-browser
+          test -f /usr/share/applications/giri-browser.desktop
+          for size in 48 64 128 256 512; do
+            test -f "/usr/share/icons/hicolor/${size}x${size}/apps/giri-browser.png"
+          done
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
         with:

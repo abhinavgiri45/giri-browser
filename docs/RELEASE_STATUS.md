@@ -19,7 +19,8 @@
 | Existing authorized branch | PASS | Local checkout is `feat/m0-webengine-feasibility`, tracking `origin/feat/m0-webengine-feasibility`. |
 | Source icon preserved | PASS | Copied directly from the user-provided PNG; generated sizes are resampled from it without overlays. |
 | C++ build | PASS | GitHub Actions run 51752842543 configured with Debian 12, GCC 12.2, Qt 6.4.2 and built all 9 Ninja steps. |
-| Debian package build/install | NOT VERIFIED | The first package attempt failed because `file`/`dpkg-shlibdeps` were missing. CI dependency setup is fixed in the next commit; a successful package run and clean install are still pending. |
+| Debian package build | PASS | GitHub Actions run 51753092064 generated `giri-browser_0.1.0_amd64.deb` and uploaded the artifact. |
+| Debian package install and installed icon paths | NOT VERIFIED | The next CI revision adds installation and filesystem checks; that run is pending. |
 | Browser integration, real sites, downloads | NOT VERIFIED | No runnable Qt WebEngine build is available in this environment. |
 | Automated tests | FAIL | The repository has no CTest suite or test targets yet. |
 | Chromium version/security patch provenance | BLOCKED | Must be established for the actual shipped Debian runtime. |
