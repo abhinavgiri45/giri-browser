@@ -18,7 +18,7 @@ jobs:
       - name: Install build dependencies
         run: |
           apt-get update
-          apt-get install --yes git cmake ninja-build g++ qt6-base-dev qt6-webengine-dev libsqlite3-dev
+          apt-get install --yes git cmake ninja-build g++ qt6-base-dev qt6-webengine-dev libsqlite3-dev file dpkg-dev
       - name: Check out source
         uses: actions/checkout@v4
       - name: Configure
