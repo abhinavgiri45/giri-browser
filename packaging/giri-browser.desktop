@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Giri Browser
+GenericName=Web Browser
+Comment=Browse the web with Giri Browser
+Exec=giri-browser %U
+Icon=giri-browser
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=true
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;

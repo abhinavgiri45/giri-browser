@@ -1,0 +1,50 @@
+name: Native build
+
+on:
+  push:
+    branches: [feat/m0-webengine-feasibility]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian-12:
+    runs-on: ubuntu-24.04
+    container: debian:12
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install --yes git cmake ninja-build g++ qt6-base-dev qt6-webengine-dev libsqlite3-dev file dpkg-dev
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+      - name: Build Debian package
+        run: cpack --config build/CPackConfig.cmake -G DEB -B build/packages
+      - name: Record package checksum
+        run: sha256sum build/packages/*.deb | tee build/packages/SHA256SUMS
+      - name: Install package and verify desktop assets
+        run: |
+          apt-get install --yes ./build/packages/giri-browser_0.1.0_amd64.deb
+          test -x /usr/bin/giri-browser
+          test -f /usr/share/applications/giri-browser.desktop
+          for size in 48 64 128 256 512; do
+            test -f "/usr/share/icons/hicolor/${size}x${size}/apps/giri-browser.png"
+          done
+          apt-get remove --yes giri-browser
+          test ! -e /usr/bin/giri-browser
+          apt-get install --yes ./build/packages/giri-browser_0.1.0_amd64.deb
+          test -x /usr/bin/giri-browser
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: giri-browser-debian12-amd64
+          path: build/packages/*
