@@ -3,6 +3,7 @@
 #include "browser_store.hpp"
 
 #include <QMainWindow>
+#include <QCloseEvent>
 #include <QPointer>
 #include <QSettings>
 
@@ -21,6 +22,9 @@ public:
     explicit BrowserWindow(QWidget *parent = nullptr);
     ~BrowserWindow() override = default;
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     QWebEngineView *currentView() const;
     void createTab(const QUrl &url = QUrl(QStringLiteral("about:blank")), bool privateMode = false);
@@ -34,6 +38,8 @@ private:
     void showSettings();
     void openCurrentUrl(const QUrl &url);
     void handleDownload(QWebEngineDownloadRequest *download);
+    void findInPage();
+    void saveSession();
     QUrl searchUrl(const QString &query) const;
     QString selectedSearchEngine() const;
 
