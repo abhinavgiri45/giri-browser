@@ -19,8 +19,8 @@
 | Existing authorized branch | PASS | Local checkout is `feat/m0-webengine-feasibility`, tracking `origin/feat/m0-webengine-feasibility`. |
 | Source icon preserved | PASS | Copied directly from the user-provided PNG; generated sizes are resampled from it without overlays. |
 | C++ build | PASS | GitHub Actions run 51752842543 configured with Debian 12, GCC 12.2, Qt 6.4.2 and built all 9 Ninja steps. |
-| Debian package build | PASS | GitHub Actions run 51753372487 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
-| Debian package install and installed icon paths | PASS | Run 51753372487 installed the package with apt and checked the executable, desktop entry, and each hicolor PNG path. This is a container install, not clean desktop-session validation. |
+| Debian package build | PASS | GitHub Actions run 51753772110 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
+| Debian package install and installed icon paths | PASS | Run 51753772110 installed the package with apt and checked the executable, desktop entry, and each hicolor PNG path. This is a container install, not clean desktop-session validation. |
 | Browser integration, real sites, downloads | NOT VERIFIED | No runnable Qt WebEngine build is available in this environment. |
 | Automated tests | FAIL | The repository has no CTest suite or test targets yet. |
 | Chromium version/security patch provenance | BLOCKED | Must be established for the actual shipped Debian runtime. |
@@ -43,6 +43,6 @@ No password manager is implemented. The application does not claim Chrome Sync, 
 
 - Project version: 0.1.0
 - CI compiler: GCC 12.2.0. CI Qt and Qt WebEngine packages: Debian 12's Qt 6.4.2 / Qt WebEngine 6.4.2-final+dfsg-1. Chromium base/security patch revision: NOT VERIFIED.
-- Debian package SHA-256: `74fbc138e1ab0870fd3e9b16a33a97321e5fbb5229d0161f0d7675aaa797bc87`.
-- CI run: [Native build #12](https://github.com/abhinavgiri45/giri-browser/actions/runs/51753372487).
-- CI artifact: `giri-browser-debian12-amd64` (run 51753372487; GitHub Actions retention applies).
+- Debian package SHA-256: `80aa9eac05034faecfac77490e79b6ae778642bf124f016b9726a208e83a07bf`.
+- CI run: [Native build #14](https://github.com/abhinavgiri45/giri-browser/actions/runs/51753772110).
+- CI artifact: `giri-browser-debian12-amd64` (run 51753772110; GitHub Actions retention applies).
