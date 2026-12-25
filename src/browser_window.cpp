@@ -29,6 +29,7 @@
 #include <QVBoxLayout>
 #include <QUrlQuery>
 #include <QWebEngineDownloadRequest>
+#include <QWebEngineCookieStore>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineSettings>
@@ -171,6 +172,27 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     auto *historyMenu = menuBar()->addMenu(QStringLiteral("History"));
     QAction *showHistoryAction = historyMenu->addAction(QStringLiteral("Show history"));
     connect(showHistoryAction, &QAction::triggered, this, &BrowserWindow::showHistory);
+
+    QAction *clearBrowsingDataAction = historyMenu->addAction(
+        QStringLiteral("Clear cookies, cache and history…"));
+    connect(clearBrowsingDataAction, &QAction::triggered, this, [this] {
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+            this, QStringLiteral("Clear browsing data"),
+            QStringLiteral("Delete saved cookies, cached web files and browsing history? "
+                           "Your bookmarks and browser settings will be kept."),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes) {
+            return;
+        }
+        profile_->cookieStore()->deleteAllCookies();
+        profile_->clearHttpCache();
+        profile_->clearAllVisitedLinks();
+        const bool historyCleared = store_.clearHistory();
+        statusBar()->showMessage(historyCleared
+            ? QStringLiteral("Cookies, cache and history clearing requested")
+            : QStringLiteral("Browser data partly cleared; history could not be cleared"),
+            6000);
+    });
 
     auto *bookmarksMenu = menuBar()->addMenu(QStringLiteral("Bookmarks"));
     QAction *showBookmarksAction = bookmarksMenu->addAction(QStringLiteral("Show bookmarks"));
