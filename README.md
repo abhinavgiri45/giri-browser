@@ -60,3 +60,5 @@ The exact Qt WebEngine package and Chromium security revision in the target imag
 Passwords and tokens are not implemented and are not stored by this MVP. Google and DuckDuckGo are search providers, not offline services. Chrome Sync, Google Safe Browsing and Chrome extension compatibility are not provided.
 
 See [M0 feasibility assessment](docs/M0_FEASIBILITY.md) and [architecture decisions](docs/DECISIONS.md).
+
+Current implementation and validation details are in [architecture](docs/ARCHITECTURE.md), [user guide](docs/USER_GUIDE.md), [privacy behavior](docs/PRIVACY.md), [security status](docs/SECURITY.md), [threat model](docs/THREAT_MODEL.md), [test evidence](docs/TESTING.md), and [release status](docs/RELEASE_STATUS.md). The release remains blocked.
