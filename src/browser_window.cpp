@@ -281,8 +281,10 @@ void BrowserWindow::createTab(const QUrl &url, bool privateMode)
     connect(view, &QWebEngineView::titleChanged, this, [this, view](const QString &title) {
         const int tabIndex = tabs_->indexOf(view);
         if (tabIndex >= 0) {
-            tabs_->setTabText(tabIndex, title.isEmpty()
-                ? QStringLiteral("New Tab") : title.left(32));
+            const QString tabTitle = title.isEmpty()
+                ? QStringLiteral("New Tab") : title.left(32);
+            tabs_->setTabText(tabIndex, view->property("giriPrivateMode").toBool()
+                ? QStringLiteral("Private · ") + tabTitle : tabTitle);
             tabs_->setTabToolTip(tabIndex, title);
         }
         updateWindowTitle();
