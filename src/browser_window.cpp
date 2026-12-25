@@ -1,5 +1,6 @@
 #include "browser_window.hpp"
 
+#include <QAction>
 #include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
@@ -10,6 +11,10 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QRegularExpression>
+#include <QStatusBar>
+#include <QStringList>
+#include <QFileInfo>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
@@ -21,6 +26,7 @@
 #include <QWebEngineSettings>
 #include <QWebEngineView>
 #include <QWidget>
+#include <functional>
 
 namespace {
 QString dataPath(const QString &name)
@@ -50,7 +56,7 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     setWindowTitle(QStringLiteral("Giri Browser"));
     resize(1280, 820);
 
-    profile_ = QWebEngineProfile::defaultProfile();
+    profile_ = new QWebEngineProfile(QStringLiteral("GiriDefault"), this);
     profile_->setPersistentStoragePath(dataPath(QStringLiteral("webengine")));
     profile_->setCachePath(dataPath(QStringLiteral("cache")));
     profile_->setPersistentCookiesPolicy(QWebEngineProfile::ForcePersistentCookies);
@@ -143,7 +149,7 @@ QWebEngineView *BrowserWindow::currentView() const
 void BrowserWindow::createTab(const QUrl &url)
 {
     auto *view = new QWebEngineView(tabs_);
-    view->settings()->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, true);
+    view->setPage(new QWebEnginePage(profile_, view));
     const int index = tabs_->addTab(view, QStringLiteral("New Tab"));
     tabs_->setCurrentIndex(index);
 
