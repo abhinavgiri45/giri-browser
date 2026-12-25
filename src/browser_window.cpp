@@ -162,6 +162,10 @@ BrowserWindow::BrowserWindow(QWidget *parent)
         addBookmark();
     });
 
+    addButton(QStringLiteral("◉"), QStringLiteral("New private tab"), [this] {
+        createTab(QUrl(QStringLiteral("about:blank")), true);
+    });
+
     progress_ = new QProgressBar(this);
     progress_->setRange(0, 100);
     progress_->setTextVisible(false);
@@ -226,10 +230,33 @@ QWebEngineView *BrowserWindow::currentView() const
     return qobject_cast<QWebEngineView *>(tabs_->currentWidget());
 }
 
-void BrowserWindow::createTab(const QUrl &url)
+void BrowserWindow::createTab(const QUrl &url, bool privateMode)
 {
     auto *view = new QWebEngineView(tabs_);
-    auto *page = new SafeWebPage(profile_, view);
+    QWebEngineProfile *tabProfile = profile_;
+    if (privateMode) {
+        // An unnamed profile is off-the-record: cookies, cache and site storage
+        // are memory-only and are discarded when this private tab is closed.
+        tabProfile = new QWebEngineProfile();
+        tabProfile->setPersistentCookiesPolicy(QWebEngineProfile::NoPersistentCookies);
+        tabProfile->settings()->setAttribute(
+            QWebEngineSettings::LocalContentCanAccessFileUrls, false);
+        tabProfile->settings()->setAttribute(
+            QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
+        tabProfile->settings()->setAttribute(
+            QWebEngineSettings::JavascriptCanOpenWindows, false);
+        tabProfile->settings()->setAttribute(
+            QWebEngineSettings::JavascriptCanAccessClipboard, false);
+        connect(tabProfile, &QWebEngineProfile::downloadRequested,
+                this, &BrowserWindow::handleDownload);
+    }
+    auto *page = new SafeWebPage(tabProfile, view);
+    if (privateMode) {
+        // Keep the profile alive for the page lifetime; it is destroyed only
+        // after QWebEnginePage has finished its own destruction.
+        tabProfile->setParent(page);
+        view->setProperty("giriPrivateMode", true);
+    }
     view->setPage(page);
     connect(page, &QWebEnginePage::featurePermissionRequested, this,
         [this, page](const QUrl &origin, QWebEnginePage::Feature feature) {
@@ -248,7 +275,7 @@ void BrowserWindow::createTab(const QUrl &url)
                     ? QWebEnginePage::PermissionGrantedByUser
                     : QWebEnginePage::PermissionDeniedByUser);
         });
-    const int index = tabs_->addTab(view, QStringLiteral("New Tab"));
+    const int index = tabs_->addTab(view, privateMode\n        ? QStringLiteral("Private Tab") : QStringLiteral("New Tab"));
     tabs_->setCurrentIndex(index);
 
     connect(view, &QWebEngineView::titleChanged, this, [this, view](const QString &title) {
@@ -277,7 +304,8 @@ void BrowserWindow::createTab(const QUrl &url)
     });
     connect(view, &QWebEngineView::loadFinished, this, [this, view](bool ok) {
         if (view == currentView()) progress_->hide();
-        if (ok && view->url().scheme() != QStringLiteral("about")) {
+        if (ok && !view->property("giriPrivateMode").toBool() &&
+            view->url().scheme() != QStringLiteral("about")) {
             store_.addHistory(view->title(), view->url());
         }
     });
@@ -323,12 +351,20 @@ void BrowserWindow::updateWindowTitle()
 {
     const QString title = currentView() != nullptr && !currentView()->title().isEmpty()
         ? currentView()->title() : QStringLiteral("New Tab");
-    setWindowTitle(title + QStringLiteral(" — Giri Browser"));
+    const QString mode = currentView() != nullptr &&
+        currentView()->property("giriPrivateMode").toBool()
+        ? QStringLiteral(" [Private]") : QString();
+    setWindowTitle(title + mode + QStringLiteral(" — Giri Browser"));
 }
 
 void BrowserWindow::addBookmark()
 {
     if (currentView() == nullptr || currentView()->url().isEmpty()) {
+        return;
+    }
+    if (currentView()->property("giriPrivateMode").toBool()) {
+        statusBar()->showMessage(
+            QStringLiteral("Bookmarks are disabled in private tabs"), 4000);
         return;
     }
     if (!store_.addBookmark(currentView()->title(), currentView()->url())) {
