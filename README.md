@@ -19,6 +19,7 @@ The supplied blue glass globe is the application icon. Its original 1254×1254 P
 - SQLite-backed bookmarks and history with remove/clear controls.
 - Download destination prompt, collision-safe default naming, and progress status.
 - Saved search-provider, homepage, and download-directory settings.
+- Clear cookies, HTTP cache, visited-link state, and local history while retaining bookmarks/settings (not a complete site-data wipe).
 - Origin-labelled allow-once/deny prompts for supported WebEngine permissions.
 - Local-file and unsupported top-level URL schemes blocked.
 - Persistent Qt WebEngine profile data.
