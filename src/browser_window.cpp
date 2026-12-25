@@ -352,7 +352,7 @@ void BrowserWindow::saveSession()
         urls.append(historySafeUrl(url).toString(QUrl::FullyEncoded));
     }
     if (!urls.isEmpty()) {
-        selectedIndex = qBound(0, selectedIndex, urls.size() - 1);
+        selectedIndex = qBound(0, selectedIndex, static_cast<int>(urls.size()) - 1);
     } else {
         selectedIndex = 0;
     }
