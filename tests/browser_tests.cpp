@@ -16,6 +16,7 @@ private slots:
     void addressResolution();
     void sensitiveHistoryPartsAreRemoved();
     void bookmarkHistoryLifecycle();
+    void databasePersistsAfterReopen();
     void sqliteOpenFailureReported();
     void downloadCollisionGetsUniqueName();
     void settingsPersist();
@@ -93,6 +94,27 @@ void BrowserTests::sqliteOpenFailureReported()
     BrowserStore store(directory.path());
     QVERIFY(!store.isOpen());
     QVERIFY(!store.errorString().isEmpty());
+}
+
+void BrowserTests::databasePersistsAfterReopen()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("persistent.sqlite"));
+    {
+        BrowserStore store(path);
+        QVERIFY(store.isOpen());
+        QVERIFY(store.addBookmark(QStringLiteral("Persisted"),
+            QUrl(QStringLiteral("https://example.org/"))));
+        QVERIFY(store.addHistory(QStringLiteral("Persisted"),
+            QUrl(QStringLiteral("https://example.org/"))));
+    }
+    {
+        BrowserStore reopened(path);
+        QVERIFY2(reopened.isOpen(), qPrintable(reopened.errorString()));
+        QCOMPARE(reopened.bookmarks().size(), 1);
+        QCOMPARE(reopened.history().size(), 1);
+    }
 }
 
 void BrowserTests::downloadCollisionGetsUniqueName()
