@@ -295,7 +295,8 @@ void BrowserWindow::createTab(const QUrl &url, bool privateMode)
                     ? QWebEnginePage::PermissionGrantedByUser
                     : QWebEnginePage::PermissionDeniedByUser);
         });
-    const int index = tabs_->addTab(view, privateMode\n        ? QStringLiteral("Private Tab") : QStringLiteral("New Tab"));
+    const int index = tabs_->addTab(view, privateMode
+        ? QStringLiteral("Private Tab") : QStringLiteral("New Tab"));
     tabs_->setCurrentIndex(index);
 
     connect(view, &QWebEngineView::titleChanged, this, [this, view](const QString &title) {
