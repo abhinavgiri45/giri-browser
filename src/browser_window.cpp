@@ -275,18 +275,6 @@ BrowserWindow::BrowserWindow(QWidget *parent)
         if (tabs_->count() > 1)
             tabs_->setCurrentIndex((tabs_->currentIndex() + tabs_->count() - 1) % tabs_->count());
     });
-    addShortcut(QKeySequence(QStringLiteral("Ctrl+F")), [this] { findInPage(); });
-    addShortcut(QKeySequence(QStringLiteral("Ctrl+0")), [this] {
-        if (currentView()) currentView()->setZoomFactor(1.0);
-    });
-    addShortcut(QKeySequence::ZoomIn, [this] {
-        if (currentView())
-            currentView()->setZoomFactor(qMin(3.0, currentView()->zoomFactor() + 0.1));
-    });
-    addShortcut(QKeySequence::ZoomOut, [this] {
-        if (currentView())
-            currentView()->setZoomFactor(qMax(0.5, currentView()->zoomFactor() - 0.1));
-    });
 
     auto *viewMenu = menuBar()->addMenu(QStringLiteral("View"));
     QAction *findAction = viewMenu->addAction(QStringLiteral("Find in page"));
@@ -320,6 +308,7 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     const QStringList savedTabs = settings_.value(QStringLiteral("session/urls")).toStringList();
     int restored = 0;
     for (const QString &savedUrl : savedTabs) {
+        if (restored >= 20) break;
         const QUrl candidate(savedUrl);
         if (candidate.isValid() && !candidate.host().isEmpty() &&
             (candidate.scheme() == QStringLiteral("http") ||
@@ -347,6 +336,9 @@ void BrowserWindow::saveSession()
         auto *view = qobject_cast<QWebEngineView *>(tabs_->widget(i));
         if (view == nullptr || view->property("giriPrivateMode").toBool()) {
             continue;
+        }
+        if (urls.size() >= 20) {
+            break;
         }
         const QUrl url = view->url();
         if (!url.isValid() || url.host().isEmpty() ||
