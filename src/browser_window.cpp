@@ -37,6 +37,22 @@
 #include <functional>
 
 namespace {
+class SafeWebPage final : public QWebEnginePage {
+public:
+    explicit SafeWebPage(QWebEngineProfile *profile, QObject *parent = nullptr)
+        : QWebEnginePage(profile, parent)
+    {
+    }
+
+protected:
+    bool acceptNavigationRequest(const QUrl &url, NavigationType, bool) override
+    {
+        const QString scheme = url.scheme().toLower();
+        return scheme == QStringLiteral("http") || scheme == QStringLiteral("https") ||
+            (scheme == QStringLiteral("about") && url.toString() == QStringLiteral("about:blank"));
+    }
+};
+
 QString dataPath(const QString &name)
 {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -48,6 +64,21 @@ SearchProvider providerFromName(const QString &name)
 {
     return name == QStringLiteral("Google")
         ? SearchProvider::Google : SearchProvider::DuckDuckGo;
+}
+
+QString permissionName(QWebEnginePage::Feature feature)
+{
+    switch (feature) {
+    case QWebEnginePage::Geolocation: return QStringLiteral("location");
+    case QWebEnginePage::MediaAudioCapture: return QStringLiteral("microphone");
+    case QWebEnginePage::MediaVideoCapture: return QStringLiteral("camera");
+    case QWebEnginePage::MediaAudioVideoCapture: return QStringLiteral("camera and microphone");
+    case QWebEnginePage::Notifications: return QStringLiteral("notifications");
+    case QWebEnginePage::DesktopVideoCapture: return QStringLiteral("screen capture");
+    case QWebEnginePage::DesktopAudioVideoCapture: return QStringLiteral("screen and audio capture");
+    case QWebEnginePage::MouseLock: return QStringLiteral("mouse lock");
+    }
+    return QStringLiteral("a browser feature");
 }
 }
 
@@ -176,7 +207,25 @@ QWebEngineView *BrowserWindow::currentView() const
 void BrowserWindow::createTab(const QUrl &url)
 {
     auto *view = new QWebEngineView(tabs_);
-    view->setPage(new QWebEnginePage(profile_, view));
+    auto *page = new SafeWebPage(profile_, view);
+    view->setPage(page);
+    connect(page, &QWebEnginePage::featurePermissionRequested, this,
+        [this, page](const QUrl &origin, QWebEnginePage::Feature feature) {
+            QMessageBox prompt(this);
+            prompt.setIcon(QMessageBox::Question);
+            prompt.setWindowTitle(QStringLiteral("Website permission"));
+            prompt.setText(QStringLiteral("%1 requests %2.")
+                .arg(origin.toDisplayString(), permissionName(feature)));
+            prompt.setInformativeText(QStringLiteral("Allow this request for this page session?"));
+            QPushButton *allow = prompt.addButton(QStringLiteral("Allow once"), QMessageBox::AcceptRole);
+            prompt.addButton(QStringLiteral("Deny"), QMessageBox::RejectRole);
+            prompt.setDefaultButton(qobject_cast<QPushButton *>(prompt.buttons().last()));
+            prompt.exec();
+            page->setFeaturePermission(origin, feature,
+                prompt.clickedButton() == allow
+                    ? QWebEnginePage::PermissionGrantedByUser
+                    : QWebEnginePage::PermissionDeniedByUser);
+        });
     const int index = tabs_->addTab(view, QStringLiteral("New Tab"));
     tabs_->setCurrentIndex(index);
 
@@ -398,12 +447,11 @@ void BrowserWindow::handleDownload(QWebEngineDownloadRequest *download)
     if (download == nullptr) {
         return;
     }
-    const QString suggested = download->downloadFileName();
     const QString defaultDirectory = settings_.value(QStringLiteral("downloads/directory"),
         QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();
     const QString destination = QFileDialog::getSaveFileName(
         this, QStringLiteral("Save download"),
-        defaultDirectory + QLatin1Char('/') + suggested);
+        collisionSafeDownloadPath(defaultDirectory, download->downloadFileName()));
     if (destination.isEmpty()) {
         download->cancel();
         return;

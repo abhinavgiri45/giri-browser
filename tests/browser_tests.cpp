@@ -2,6 +2,9 @@
 #include "../src/browser_store.hpp"
 
 #include <QTemporaryDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSettings>
 #include <QUrlQuery>
 #include <QtTest>
 
@@ -13,6 +16,9 @@ private slots:
     void addressResolution();
     void sensitiveHistoryPartsAreRemoved();
     void bookmarkHistoryLifecycle();
+    void sqliteOpenFailureReported();
+    void downloadCollisionGetsUniqueName();
+    void settingsPersist();
 };
 
 void BrowserTests::searchProviderUrls()
@@ -75,6 +81,43 @@ void BrowserTests::bookmarkHistoryLifecycle()
 
     QVERIFY(!store.addHistory(QStringLiteral("Local"), QUrl(QStringLiteral("file:///tmp/a"))));
     QVERIFY(!store.addBookmark(QStringLiteral("Local"), QUrl(QStringLiteral("file:///tmp/a"))));
+}
+
+void BrowserTests::sqliteOpenFailureReported()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    BrowserStore store(directory.path());
+    QVERIFY(!store.isOpen());
+    QVERIFY(!store.errorString().isEmpty());
+}
+
+void BrowserTests::downloadCollisionGetsUniqueName()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QFile existing(directory.filePath(QStringLiteral("report.pdf")));
+    QVERIFY(existing.open(QIODevice::WriteOnly));
+    existing.close();
+    QCOMPARE(QFileInfo(collisionSafeDownloadPath(directory.path(), QStringLiteral("report.pdf")))
+                 .fileName(), QStringLiteral("report (1).pdf"));
+    QCOMPARE(QFileInfo(collisionSafeDownloadPath(directory.path(), QStringLiteral("../safe.txt")))
+                 .fileName(), QStringLiteral("safe.txt"));
+}
+
+void BrowserTests::settingsPersist()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("settings.ini"));
+    {
+        QSettings settings(path, QSettings::IniFormat);
+        settings.setValue(QStringLiteral("search/provider"), QStringLiteral("Google"));
+        settings.sync();
+        QCOMPARE(settings.status(), QSettings::NoError);
+    }
+    QSettings reopened(path, QSettings::IniFormat);
+    QCOMPARE(reopened.value(QStringLiteral("search/provider")).toString(), QStringLiteral("Google"));
 }
 
 QTEST_GUILESS_MAIN(BrowserTests)

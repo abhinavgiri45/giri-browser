@@ -1,5 +1,7 @@
 #include "browser_logic.hpp"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QStringList>
 #include <QUrlQuery>
@@ -79,4 +81,26 @@ QUrl historySafeUrl(const QUrl &url)
     }
     safe.setQuery(filtered);
     return safe;
+}
+
+QString collisionSafeDownloadPath(const QString &directory, const QString &suggestedName)
+{
+    const QString filename = QFileInfo(suggestedName).fileName();
+    const QString safeName = filename.isEmpty() || filename == QStringLiteral(".") ||
+        filename == QStringLiteral("..") ? QStringLiteral("download") : filename;
+    const QFileInfo original(safeName);
+    const QString stem = original.completeBaseName().isEmpty()
+        ? QStringLiteral("download") : original.completeBaseName();
+    const QString suffix = original.suffix();
+    const QDir targetDirectory(directory);
+    QString candidate = targetDirectory.filePath(safeName);
+    int number = 1;
+    while (QFileInfo::exists(candidate)) {
+        const QString numberedName = suffix.isEmpty()
+            ? QStringLiteral("%1 (%2)").arg(stem).arg(number)
+            : QStringLiteral("%1 (%2).%3").arg(stem).arg(number).arg(suffix);
+        candidate = targetDirectory.filePath(numberedName);
+        ++number;
+    }
+    return candidate;
 }

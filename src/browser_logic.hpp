@@ -9,3 +9,5 @@ enum class SearchProvider { DuckDuckGo, Google };
 [[nodiscard]] QUrl searchUrl(SearchProvider provider, const QString &query);
 [[nodiscard]] QUrl resolveAddressInput(SearchProvider provider, const QString &input);
 [[nodiscard]] QUrl historySafeUrl(const QUrl &url);
+[[nodiscard]] QString collisionSafeDownloadPath(const QString &directory,
+                                                const QString &suggestedName);
