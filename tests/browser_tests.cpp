@@ -59,6 +59,9 @@ void BrowserTests::sensitiveHistoryPartsAreRemoved()
     QCOMPARE(query.queryItemValue(QStringLiteral("keep")), QStringLiteral("yes"));
     QVERIFY(!query.hasQueryItem(QStringLiteral("access_token")));
     QVERIFY(!query.hasQueryItem(QStringLiteral("CODE")));
+    const QUrl searchHistory = historySafeUrl(searchUrl(SearchProvider::Google,
+        QStringLiteral("private search phrase")));
+    QVERIFY(!QUrlQuery(searchHistory).hasQueryItem(QStringLiteral("q")));
 }
 
 void BrowserTests::bookmarkHistoryLifecycle()

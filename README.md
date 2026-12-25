@@ -16,8 +16,11 @@ The supplied blue glass globe is the application icon. Its original 1254×1254 P
 - Built-in search-engine selector: **DuckDuckGo** and **Google**.
 - Address bar for website addresses and search queries.
 - Multiple tabs, back, forward, reload, and home.
-- SQLite-backed bookmarks and browsing history.
-- Download destination prompt.
+- SQLite-backed bookmarks and history with remove/clear controls.
+- Download destination prompt, collision-safe default naming, and progress status.
+- Saved search-provider, homepage, and download-directory settings.
+- Origin-labelled allow-once/deny prompts for supported WebEngine permissions.
+- Local-file and unsupported top-level URL schemes blocked.
 - Persistent Qt WebEngine profile data.
 
 ## Build on Debian 12
@@ -34,6 +37,7 @@ Configure, build, and run:
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ./build/giri-browser
 ```
 
@@ -44,7 +48,7 @@ cpack --config build/CPackConfig.cmake -G DEB -B build/packages
 sha256sum build/packages/*.deb
 ```
 
-The package uses `/usr/bin`, installs a desktop entry and hicolor icons, and declares Qt WebEngine and SQLite runtime dependencies. Package installation and desktop-shell icon rendering have not yet been validated on a clean Debian 12 system.
+The package uses `/usr/bin`, installs a desktop entry and hicolor icons, and declares Qt WebEngine and SQLite runtime dependencies. CI installs, removes, and reinstalls it in a Debian 12 container. Desktop-shell icon rendering and graphical browser launch have not been validated on a genuine desktop session.
 
 The exact Qt WebEngine package and Chromium security revision in the target image must be reviewed before distribution. Do not disable Chromium sandboxing to work around runtime problems.
 
@@ -54,7 +58,7 @@ The exact Qt WebEngine package and Chromium security revision in the target imag
 - Password storage or autofill.
 - Extension support.
 - Sync.
-- Permission-management UI and advanced tracking protection.
+- Persistent permission management and advanced tracking protection.
 - Verified sandbox, certificate-policy and target-hardware evidence.
 
 Passwords and tokens are not implemented and are not stored by this MVP. Google and DuckDuckGo are search providers, not offline services. Chrome Sync, Google Safe Browsing and Chrome extension compatibility are not provided.

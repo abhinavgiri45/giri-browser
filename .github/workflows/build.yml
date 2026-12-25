@@ -39,6 +39,10 @@ jobs:
           for size in 48 64 128 256 512; do
             test -f "/usr/share/icons/hicolor/${size}x${size}/apps/giri-browser.png"
           done
+          apt-get remove --yes giri-browser
+          test ! -e /usr/bin/giri-browser
+          apt-get install --yes ./build/packages/giri-browser_0.1.0_amd64.deb
+          test -x /usr/bin/giri-browser
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
         with:

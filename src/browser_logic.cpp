@@ -72,10 +72,16 @@ QUrl historySafeUrl(const QUrl &url)
         QStringLiteral("session"), QStringLiteral("sessionid"),
         QStringLiteral("api_key"), QStringLiteral("key")
     };
+    const QString host = safe.host().toLower();
     QUrlQuery filtered;
     for (const auto &item : query.queryItems(QUrl::FullyDecoded)) {
         const QString normalizedKey = item.first.toLower();
-        if (!sensitiveKeys.contains(normalizedKey)) {
+        const bool searchQuery = normalizedKey == QStringLiteral("q") &&
+            (host == QStringLiteral("duckduckgo.com") ||
+             host.endsWith(QStringLiteral(".duckduckgo.com")) ||
+             host == QStringLiteral("google.com") ||
+             host.endsWith(QStringLiteral(".google.com")));
+        if (!sensitiveKeys.contains(normalizedKey) && !searchQuery) {
             filtered.addQueryItem(item.first, item.second);
         }
     }

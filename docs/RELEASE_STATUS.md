@@ -18,15 +18,16 @@
 |---|---|---|
 | Existing authorized branch | PASS | Local checkout is `feat/m0-webengine-feasibility`, tracking `origin/feat/m0-webengine-feasibility`. |
 | Source icon preserved | PASS | Copied directly from the user-provided PNG; generated sizes are resampled from it without overlays. |
-| C++ build | PASS | GitHub Actions run 51752842543 configured with Debian 12, GCC 12.2, Qt 6.4.2 and built all 9 Ninja steps. |
-| Debian package build | PASS | GitHub Actions run 51753772110 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
-| Debian package install and installed icon paths | PASS | Run 51753772110 installed the package with apt and checked the executable, desktop entry, and each hicolor PNG path. This is a container install, not clean desktop-session validation. |
-| Browser integration, real sites, downloads | NOT VERIFIED | No runnable Qt WebEngine build is available in this environment. |
-| Automated tests | FAIL | The repository has no CTest suite or test targets yet. |
+| C++ build | PASS | GitHub Actions run 51756511152 configured and built on Debian 12 with GCC 12.2.0 and Qt 6.4.2. |
+| CTest | PASS | Run 51756511152 passed `giri-browser-tests`; seven test slots cover search/address parsing, history redaction, bookmark/history lifecycle, SQLite open failure, download collisions, and settings persistence. |
+| Debian package build | PASS | GitHub Actions run 51756511152 generated and uploaded `giri-browser_0.1.0_amd64.deb`. |
+| Debian package install and installed icon paths | PASS | Run 51756511152 installed the package with apt and checked the executable, desktop entry, and each hicolor PNG path. This is a container install, not clean desktop-session validation. |
+| Browser integration, real sites, downloads | NOT VERIFIED | CI builds and installs the app, but no website navigation or download has been tested in a running browser. |
+| Automated tests | PASS | Seven QtTest test slots passed in CI; no WebEngine integration tests exist yet. |
 | Chromium version/security patch provenance | BLOCKED | Must be established for the actual shipped Debian runtime. |
 | Chromium sandbox | BLOCKED | Requires runtime verification on the supported Giri OS kernel/session. |
 | TLS invalid-certificate behavior | NOT VERIFIED | No certificate test coverage exists. |
-| Permission UI and decisions | NOT IMPLEMENTED | No origin-aware permission manager is present. |
+| Permission UI and decisions | NOT VERIFIED | Implemented allow-once/deny prompts for supported Qt WebEngine feature requests with origin shown; graphical behavior is untested. |
 | Private profile isolation | NOT IMPLEMENTED | Existing browser uses a persistent profile. |
 | X11 and Intel HD 2000 validation | BLOCKED | Target hardware/session is not available here. |
 | Icon in installed shell/taskbar | NOT VERIFIED | Desktop entry and icon theme files are installed by configuration; visual install verification requires Debian desktop. |
@@ -35,7 +36,7 @@
 
 ## Current implementation limits
 
-This is a small MVP with tabs, address/search navigation, DuckDuckGo and Google selection, SQLite bookmarks/history, and a save-location prompt for downloads. It does not yet implement tab groups, pinning, profiles, private browsing, session recovery, a download manager, permission controls, settings, tracking protection, extension execution, or synchronization. The current bookmark/history UI is basic and not a production browser library manager.
+This remains an MVP with tabs, address/search navigation, DuckDuckGo and Google, SQLite bookmarks/history, basic saved settings, origin-labelled permission prompts, and download destination/progress UI. It does not implement tab groups, pinning, profiles, private browsing, session recovery, a full download manager, persistent permission management, tracking protection, extension execution, or synchronization. The bookmark/history UI is basic and is not a production browser library manager.
 
 No password manager is implemented. The application does not claim Chrome Sync, Google Safe Browsing, Chrome extension compatibility, complete ad blocking, or malware scanning.
 
@@ -43,6 +44,6 @@ No password manager is implemented. The application does not claim Chrome Sync, 
 
 - Project version: 0.1.0
 - CI compiler: GCC 12.2.0. CI Qt and Qt WebEngine packages: Debian 12's Qt 6.4.2 / Qt WebEngine 6.4.2-final+dfsg-1. Chromium base/security patch revision: NOT VERIFIED.
-- Debian package SHA-256: `80aa9eac05034faecfac77490e79b6ae778642bf124f016b9726a208e83a07bf`.
-- CI run: [Native build #14](https://github.com/abhinavgiri45/giri-browser/actions/runs/51753772110).
-- CI artifact: `giri-browser-debian12-amd64` (run 51753772110; GitHub Actions retention applies).
+- Debian package SHA-256: `2dfd203f5f58b6401f68c9bae646d2584c982279a042995bb4cd11c86b482cd2`.
+- CI run: [Native build #20](https://github.com/abhinavgiri45/giri-browser/actions/runs/51756511152).
+- CI artifact: `giri-browser-debian12-amd64` (run 51756511152; GitHub Actions retention applies).
