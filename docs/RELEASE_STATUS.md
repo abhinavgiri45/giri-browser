@@ -4,7 +4,7 @@
 
 **RELEASE BLOCKED — functional development build, not production-ready.**
 
-The project has a native C++20/Qt 6 browser shell with Chromium-based page rendering. The latest confirmed baseline CI run is Native build #44. Newer changes add session recovery and browser shortcuts; those commits require their own successful CI run before they are considered build-verified.
+The project has a native C++20/Qt 6 browser shell with Chromium-based page rendering. Native build #51 passed for source commit `2834184422f9fd09b72a2f413838c684e53de493`, including session recovery and browser shortcuts. The branch-head commit `cfe1a2740a3d7cb2c3a873ff2047ec116b914fd0` contains documentation updates only.
 
 ## Implemented
 
@@ -23,9 +23,9 @@ The project has a native C++20/Qt 6 browser shell with Chromium-based page rende
 
 | Check | State | Evidence / limitation |
 |---|---|---|
-| Debian 12 C++ build | PASS on baseline | Native build #44 passed. Later session/shortcut changes require the latest run to pass. |
-| CTest | PASS on baseline | Current tests cover logic/database behavior, not WebEngine runtime. |
-| Debian package install/remove/reinstall | PASS on baseline | Container checks only; no desktop launch. |
+| Debian 12 C++ build | PASS | Native build #51 passed for source commit `2834184422f9fd09b72a2f413838c684e53de493`. |
+| CTest | PASS | Native build #51 passed. Tests cover logic/database behavior, not WebEngine runtime. |
+| Debian package install/remove/reinstall | PASS | Native build #51 passed container checks; no desktop launch. |
 | Real website navigation | NOT VERIFIED | No graphical runtime evidence. |
 | Downloads in running browser | NOT VERIFIED | UI/code only; no end-to-end transfer. |
 | Private-profile isolation/teardown | NOT VERIFIED | Off-the-record profile code exists; runtime behavior untested. |
