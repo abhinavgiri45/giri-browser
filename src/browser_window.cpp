@@ -12,6 +12,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -221,6 +222,25 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     });
     connect(tabs_, &QTabWidget::currentChanged,
             this, [this](int) { updateWindowTitle(); });
+
+    auto *newTabAction = new QAction(this);
+    newTabAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+T")));
+    connect(newTabAction, &QAction::triggered, this, [this] { createTab(); });
+    addAction(newTabAction);
+
+    auto *newPrivateTabAction = new QAction(this);
+    newPrivateTabAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+N")));
+    connect(newPrivateTabAction, &QAction::triggered, this, [this] {
+        createTab(QUrl(QStringLiteral("about:blank")), true);
+    });
+    addAction(newPrivateTabAction);
+
+    auto *closeTabAction = new QAction(this);
+    closeTabAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+W")));
+    connect(closeTabAction, &QAction::triggered, this, [this] {
+        if (tabs_->count() > 0) tabs_->tabCloseRequested(tabs_->currentIndex());
+    });
+    addAction(closeTabAction);
 
     createTab(QUrl(QStringLiteral("https://duckduckgo.com/")));
 }
