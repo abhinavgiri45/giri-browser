@@ -1,0 +1,41 @@
+#pragma once
+
+#include "browser_store.hpp"
+
+#include <QMainWindow>
+#include <QPointer>
+
+class QComboBox;
+class QLineEdit;
+class QTabWidget;
+class QWebEngineDownloadRequest;
+class QWebEngineProfile;
+class QWebEngineView;
+
+class BrowserWindow final : public QMainWindow {
+    Q_OBJECT
+
+public:
+    explicit BrowserWindow(QWidget *parent = nullptr);
+    ~BrowserWindow() override = default;
+
+private:
+    QWebEngineView *currentView() const;
+    void createTab(const QUrl &url = QUrl(QStringLiteral("about:blank")));
+    void navigateFromAddressBar();
+    void navigate(const QString &input);
+    void updateAddressBar(const QUrl &url);
+    void updateWindowTitle();
+    void addBookmark();
+    void showHistory();
+    void showBookmarks();
+    void handleDownload(QWebEngineDownloadRequest *download);
+    QUrl searchUrl(const QString &query) const;
+    QString selectedSearchEngine() const;
+
+    QTabWidget *tabs_ = nullptr;
+    QLineEdit *addressBar_ = nullptr;
+    QComboBox *searchEngine_ = nullptr;
+    QWebEngineProfile *profile_ = nullptr;
+    BrowserStore store_;
+};
