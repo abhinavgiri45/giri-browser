@@ -3,6 +3,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QDir>
 #include <QDialog>
@@ -219,9 +220,13 @@ BrowserWindow::BrowserWindow(QWidget *parent)
         QWidget *page = tabs_->widget(index);
         tabs_->removeTab(index);
         page->deleteLater();
+        saveSession();
     });
     connect(tabs_, &QTabWidget::currentChanged,
-            this, [this](int) { updateWindowTitle(); });
+            this, [this](int) {
+                updateWindowTitle();
+                saveSession();
+            });
 
     auto *newTabAction = new QAction(this);
     newTabAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+T")));
@@ -242,7 +247,146 @@ BrowserWindow::BrowserWindow(QWidget *parent)
     });
     addAction(closeTabAction);
 
-    createTab(QUrl(QStringLiteral("https://duckduckgo.com/")));
+    auto addShortcut = [this](const QKeySequence &sequence,
+                              const std::function<void()> &callback) {
+        auto *action = new QAction(this);
+        action->setShortcut(sequence);
+        connect(action, &QAction::triggered, this, callback);
+        addAction(action);
+    };
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+L")), [this] {
+        addressBar_->setFocus();
+        addressBar_->selectAll();
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+R")), [this] {
+        if (currentView()) currentView()->reload();
+    });
+    addShortcut(QKeySequence(QStringLiteral("Alt+Left")), [this] {
+        if (currentView()) currentView()->back();
+    });
+    addShortcut(QKeySequence(QStringLiteral("Alt+Right")), [this] {
+        if (currentView()) currentView()->forward();
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Tab")), [this] {
+        if (tabs_->count() > 1)
+            tabs_->setCurrentIndex((tabs_->currentIndex() + 1) % tabs_->count());
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+Tab")), [this] {
+        if (tabs_->count() > 1)
+            tabs_->setCurrentIndex((tabs_->currentIndex() + tabs_->count() - 1) % tabs_->count());
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+F")), [this] { findInPage(); });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+0")), [this] {
+        if (currentView()) currentView()->setZoomFactor(1.0);
+    });
+    addShortcut(QKeySequence::ZoomIn, [this] {
+        if (currentView())
+            currentView()->setZoomFactor(qMin(3.0, currentView()->zoomFactor() + 0.1));
+    });
+    addShortcut(QKeySequence::ZoomOut, [this] {
+        if (currentView())
+            currentView()->setZoomFactor(qMax(0.5, currentView()->zoomFactor() - 0.1));
+    });
+
+    auto *viewMenu = menuBar()->addMenu(QStringLiteral("View"));
+    QAction *findAction = viewMenu->addAction(QStringLiteral("Find in page"));
+    findAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+F")));
+    connect(findAction, &QAction::triggered, this, &BrowserWindow::findInPage);
+    QAction *zoomInAction = viewMenu->addAction(QStringLiteral("Zoom in"));
+    zoomInAction->setShortcut(QKeySequence::ZoomIn);
+    connect(zoomInAction, &QAction::triggered, this, [this] {
+        if (currentView())
+            currentView()->setZoomFactor(qMin(3.0, currentView()->zoomFactor() + 0.1));
+    });
+    QAction *zoomOutAction = viewMenu->addAction(QStringLiteral("Zoom out"));
+    zoomOutAction->setShortcut(QKeySequence::ZoomOut);
+    connect(zoomOutAction, &QAction::triggered, this, [this] {
+        if (currentView())
+            currentView()->setZoomFactor(qMax(0.5, currentView()->zoomFactor() - 0.1));
+    });
+    QAction *zoomResetAction = viewMenu->addAction(QStringLiteral("Reset zoom"));
+    zoomResetAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+0")));
+    connect(zoomResetAction, &QAction::triggered, this, [this] {
+        if (currentView()) currentView()->setZoomFactor(1.0);
+    });
+
+    QString homepage = settings_.value(QStringLiteral("browser/homepage"),
+        QStringLiteral("https://duckduckgo.com/")).toString();
+    QUrl home(homepage);
+    if (!home.isValid() || home.host().isEmpty() ||
+        (home.scheme() != QStringLiteral("http") && home.scheme() != QStringLiteral("https"))) {
+        home = QUrl(QStringLiteral("https://duckduckgo.com/"));
+    }
+    const QStringList savedTabs = settings_.value(QStringLiteral("session/urls")).toStringList();
+    int restored = 0;
+    for (const QString &savedUrl : savedTabs) {
+        const QUrl candidate(savedUrl);
+        if (candidate.isValid() && !candidate.host().isEmpty() &&
+            (candidate.scheme() == QStringLiteral("http") ||
+             candidate.scheme() == QStringLiteral("https"))) {
+            createTab(candidate);
+            ++restored;
+        }
+    }
+    if (restored == 0) {
+        createTab(home);
+    } else {
+        const int savedIndex = settings_.value(QStringLiteral("session/currentIndex"), 0).toInt();
+        tabs_->setCurrentIndex(qBound(0, savedIndex, tabs_->count() - 1));
+    }
+}
+
+void BrowserWindow::saveSession()
+{
+    if (tabs_ == nullptr) {
+        return;
+    }
+    QStringList urls;
+    int selectedIndex = 0;
+    for (int i = 0; i < tabs_->count(); ++i) {
+        auto *view = qobject_cast<QWebEngineView *>(tabs_->widget(i));
+        if (view == nullptr || view->property("giriPrivateMode").toBool()) {
+            continue;
+        }
+        const QUrl url = view->url();
+        if (!url.isValid() || url.host().isEmpty() ||
+            (url.scheme() != QStringLiteral("http") &&
+             url.scheme() != QStringLiteral("https"))) {
+            continue;
+        }
+        if (i == tabs_->currentIndex()) {
+            selectedIndex = urls.size();
+        }
+        urls.append(historySafeUrl(url).toString(QUrl::FullyEncoded));
+    }
+    if (!urls.isEmpty()) {
+        selectedIndex = qBound(0, selectedIndex, urls.size() - 1);
+    } else {
+        selectedIndex = 0;
+    }
+    settings_.setValue(QStringLiteral("session/urls"), urls);
+    settings_.setValue(QStringLiteral("session/currentIndex"), selectedIndex);
+    settings_.sync();
+}
+
+void BrowserWindow::closeEvent(QCloseEvent *event)
+{
+    saveSession();
+    QMainWindow::closeEvent(event);
+}
+
+void BrowserWindow::findInPage()
+{
+    if (currentView() == nullptr) {
+        return;
+    }
+    bool accepted = false;
+    const QString term = QInputDialog::getText(
+        this, QStringLiteral("Find in page"), QStringLiteral("Find:"),
+        QLineEdit::Normal, QString(), &accepted);
+    if (accepted && !term.trimmed().isEmpty()) {
+        currentView()->findText(term);
+    }
 }
 
 QWebEngineView *BrowserWindow::currentView() const
@@ -313,6 +457,9 @@ void BrowserWindow::createTab(const QUrl &url, bool privateMode)
     connect(view, &QWebEngineView::urlChanged, this, [this, view](const QUrl &changedUrl) {
         if (view == currentView()) {
             updateAddressBar(changedUrl);
+        }
+        if (!view->property("giriPrivateMode").toBool()) {
+            saveSession();
         }
     });
     connect(view, &QWebEngineView::iconChanged, this, [this, view] {
